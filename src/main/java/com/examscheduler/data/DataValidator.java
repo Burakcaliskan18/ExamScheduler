@@ -55,10 +55,7 @@ public class DataValidator {
             return errors;
         }
 
-        if (f[0].isEmpty()) {
-            errors.add(new ValidationError(fileName, lineNumber, "Classroom ID is missing."));
-        }
-
+        checkId(fileName, lineNumber, f[0], "Classroom ID", errors);
         checkPositive(fileName, lineNumber, f[1], "capacity", "Capacity", errors);
         return errors;
     }
@@ -66,47 +63,78 @@ public class DataValidator {
     public List<ValidationError> validateCourseLine(String fileName, String line, int lineNumber) {
         List<ValidationError> errors = new ArrayList<>();
         String[] f = CsvFileReader.splitFields(line);
-        if (f.length != 2) {
+        if (f.length > 2) {
             errors.add(new ValidationError(fileName, lineNumber,
-                    "Expected 2 fields (CourseCode;DurationMinutes) but found " + f.length + "."));
+                    "Expected CourseCode or CourseCode;DurationMinutes but found " + f.length + " fields."));
             return errors;
         }
 
-        if (f[0].isEmpty()) {
-            errors.add(new ValidationError(fileName, lineNumber, "Course code is missing."));
+        checkId(fileName, lineNumber, f[0], "Course code", errors);
+        if (f.length == 2) {
+            checkPositive(fileName, lineNumber, f[1], "exam duration", "Exam duration", errors);
         }
 
-        checkPositive(fileName, lineNumber, f[1], "exam duration", "Exam duration", errors);
+        return errors;
+    }
+
+    public List<ValidationError> validateStudentLine(String fileName, String line, int lineNumber) {
+        List<ValidationError> errors = new ArrayList<>();
+        String id = CsvFileReader.unquote(line);
+        if (id.contains(";") || id.contains(",")) {
+            errors.add(new ValidationError(fileName, lineNumber, "Expected one student ID per line."));
+            return errors;
+        }
+
+        checkId(fileName, lineNumber, id, "Student ID", errors);
         return errors;
     }
 
     public List<ValidationError> validateEnrollmentLine(String fileName, String line, int lineNumber,
                                                         List<Course> courses) {
-        List<ValidationError> errors = new ArrayList<>();
         String[] f = CsvFileReader.splitEnrollment(line);
-        String code = f[0];
-        if (code.isEmpty()) {
-            errors.add(new ValidationError(fileName, lineNumber, "Course code is missing."));
-        } else if (!isDuplicateCourse(code, courses)) {
-            errors.add(new ValidationError(fileName, lineNumber,
-                    "Unknown course code " + code + " (not in the imported course file)."));
+        List<ValidationError> errors = new ArrayList<>(validateCourseReference(fileName, lineNumber, f[0], courses));
+        List<String> ids = new ArrayList<>();
+        for (int i = 1; i < f.length; i++) {
+            ids.add(f[i]);
         }
 
-        if (f.length < 2 || (f.length == 2 && f[1].isEmpty())) {
-            errors.add(new ValidationError(fileName, lineNumber, "No student IDs listed for course " + code + "."));
+        errors.addAll(validateStudentIds(fileName, lineNumber, f[0], ids, null));
+        return errors;
+    }
+
+    public List<ValidationError> validateCourseReference(String fileName, int lineNumber, String courseCode,
+                                                         List<Course> courses) {
+        List<ValidationError> errors = new ArrayList<>();
+        if (courseCode == null || courseCode.isEmpty()) {
+            errors.add(new ValidationError(fileName, lineNumber, "Course code is missing."));
+        } else if (!isDuplicateCourse(courseCode, courses)) {
+            errors.add(new ValidationError(fileName, lineNumber,
+                    "Unknown course code " + courseCode + " (not in the imported course file)."));
+        }
+
+        return errors;
+    }
+
+    public List<ValidationError> validateStudentIds(String fileName, int lineNumber, String courseCode,
+                                                    List<String> ids, Set<String> knownStudentIds) {
+        List<ValidationError> errors = new ArrayList<>();
+        if (ids.isEmpty()) {
+            errors.add(new ValidationError(fileName, lineNumber, "No student IDs listed for course " + courseCode + "."));
             return errors;
         }
 
         Set<String> seen = new HashSet<>();
-        for (int i = 1; i < f.length; i++) {
-            String id = f[i];
+        for (String id : ids) {
             if (id.isEmpty()) {
                 errors.add(new ValidationError(fileName, lineNumber, "Empty student ID (check for extra commas)."));
             } else if (id.matches(".*\\s.*")) {
                 errors.add(new ValidationError(fileName, lineNumber, "Invalid student ID \"" + id + "\" (contains spaces)."));
-            } else if (!seen.add(id)) {
+            } else if (!seen.add(id.toUpperCase(Locale.ROOT))) {
                 errors.add(new ValidationError(fileName, lineNumber,
-                        "Student " + id + " is listed more than once for course " + code + "."));
+                        "Student " + id + " is listed more than once for course " + courseCode + "."));
+            } else if (knownStudentIds != null && !knownStudentIds.contains(id.toUpperCase(Locale.ROOT))) {
+                errors.add(new ValidationError(fileName, lineNumber,
+                        "Unknown student ID " + id + " (not in the imported student file)."));
             }
         }
 
@@ -143,6 +171,15 @@ public class DataValidator {
         }
 
         return null;
+    }
+
+    private void checkId(String fileName, int lineNumber, String value, String label, List<ValidationError> errors) {
+        if (value.isEmpty()) {
+            errors.add(new ValidationError(fileName, lineNumber, label + " is missing."));
+        } else if (value.matches(".*\\s.*")) {
+            errors.add(new ValidationError(fileName, lineNumber,
+                    "Invalid " + label.toLowerCase(Locale.ROOT) + " \"" + value + "\" (contains spaces)."));
+        }
     }
 
     private void checkPositive(String fileName, int lineNumber, String value, String lower, String upper,

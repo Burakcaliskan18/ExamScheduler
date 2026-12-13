@@ -17,6 +17,8 @@ public class DataRepository {
 
     private List<Course> courses = new ArrayList<>();
 
+    private List<Student> students = new ArrayList<>();
+
     private List<Exam> schedule = new ArrayList<>();
 
     public void replaceClassrooms(List<Classroom> classrooms) {
@@ -26,6 +28,11 @@ public class DataRepository {
 
     public void replaceCourses(List<Course> courses) {
         this.courses = courses == null ? new ArrayList<>() : new ArrayList<>(courses);
+        invalidateSchedule();
+    }
+
+    public void replaceStudents(List<Student> students) {
+        this.students = students == null ? new ArrayList<>() : new ArrayList<>(students);
         invalidateSchedule();
     }
 
@@ -39,6 +46,10 @@ public class DataRepository {
 
     public List<Student> getStudents() {
         Map<String, Student> unique = new LinkedHashMap<>();
+        for (Student s : students) {
+            unique.putIfAbsent(s.getStudentId(), s);
+        }
+
         for (Course c : courses) {
             for (Student s : c.getStudents()) {
                 unique.putIfAbsent(s.getStudentId(), s);
@@ -72,6 +83,12 @@ public class DataRepository {
         }
 
         String id = studentId.trim();
+        for (Student s : students) {
+            if (s.getStudentId().equalsIgnoreCase(id)) {
+                return Optional.of(s);
+            }
+        }
+
         for (Course c : courses) {
             for (Student s : c.getStudents()) {
                 if (s.getStudentId().equalsIgnoreCase(id)) {
@@ -123,6 +140,7 @@ public class DataRepository {
     public void clear() {
         classrooms = new ArrayList<>();
         courses = new ArrayList<>();
+        students = new ArrayList<>();
         schedule = new ArrayList<>();
     }
 
@@ -131,6 +149,6 @@ public class DataRepository {
     }
 
     public boolean isEmpty() {
-        return classrooms.isEmpty() && courses.isEmpty() && schedule.isEmpty();
+        return classrooms.isEmpty() && courses.isEmpty() && students.isEmpty() && schedule.isEmpty();
     }
 }

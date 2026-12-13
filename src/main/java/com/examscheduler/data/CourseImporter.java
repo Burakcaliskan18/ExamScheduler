@@ -11,10 +11,23 @@ import java.util.Locale;
 import java.util.Map;
 
 public class CourseImporter implements Importer<Course> {
+    public static final int DEFAULT_EXAM_DURATION_MINUTES = 90;
+
     private final DataValidator validator;
+    private final int defaultDurationMinutes;
+    private final List<String> coursesUsingDefaultDuration = new ArrayList<>();
 
     public CourseImporter(DataValidator validator) {
+        this(validator, DEFAULT_EXAM_DURATION_MINUTES);
+    }
+
+    public CourseImporter(DataValidator validator, int defaultDurationMinutes) {
+        if (defaultDurationMinutes <= 0) {
+            throw new IllegalArgumentException("Default exam duration must be positive: " + defaultDurationMinutes);
+        }
+
         this.validator = validator == null ? new DataValidator() : validator;
+        this.defaultDurationMinutes = defaultDurationMinutes;
     }
 
     @Override
@@ -29,6 +42,7 @@ public class CourseImporter implements Importer<Course> {
 
     @Override
     public ImportResult<Course> importFile(File file) {
+        coursesUsingDefaultDuration.clear();
         List<ValidationError> errors = new ArrayList<>(validator.validateFile(file));
         if (!errors.isEmpty()) {
             return ImportResult.failure(errors);
@@ -55,7 +69,8 @@ public class CourseImporter implements Importer<Course> {
             if (firstDataLine) {
                 firstDataLine = false;
                 String[] f = CsvFileReader.splitFields(text);
-                if (f.length == 2 && !CsvFileReader.isInteger(f[1]) && CsvFileReader.looksLikeHeader(text)) {
+                boolean noNumber = f.length == 1 || !CsvFileReader.isInteger(f[f.length - 1]);
+                if (noNumber && CsvFileReader.looksLikeHeader(text)) {
                     continue;
                 }
             }
@@ -83,11 +98,24 @@ public class CourseImporter implements Importer<Course> {
             errors.add(new ValidationError(fileName, 0, "The file contains no courses."));
         }
 
+        if (!errors.isEmpty()) {
+            coursesUsingDefaultDuration.clear();
+        }
+
         return new ImportResult<>(courses, errors);
+    }
+
+    public List<String> getCoursesUsingDefaultDuration() {
+        return new ArrayList<>(coursesUsingDefaultDuration);
     }
 
     private Course parseLine(String line) {
         String[] f = CsvFileReader.splitFields(line);
+        if (f.length == 1) {
+            coursesUsingDefaultDuration.add(f[0]);
+            return new Course(f[0], defaultDurationMinutes);
+        }
+
         return new Course(f[0], CsvFileReader.parsePositiveInt(f[1]));
     }
 }

@@ -8,6 +8,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 public final class CsvFileReader {
     public static final String COMMENT_PREFIX = "#";
@@ -17,6 +19,12 @@ public final class CsvFileReader {
             Charset.forName("windows-1254"),
             StandardCharsets.ISO_8859_1
     };
+
+    private static final Set<String> HEADER_WORDS = Set.of(
+            "id", "roomid", "classroomid", "classroom", "classrooms", "room", "capacity", "capacities",
+            "course", "courses", "coursecode", "code", "duration", "durationminutes",
+            "student", "students", "studentid", "studentids", "attendance",
+            "kapasite", "ders", "dersler", "süre", "sure", "öğrenci", "ogrenci", "sınıf", "sinif", "derslik");
 
     private CsvFileReader() {
     }
@@ -85,15 +93,57 @@ public final class CsvFileReader {
         }
 
         String code = line.substring(0, semicolon).trim();
-        String rest = line.substring(semicolon + 1);
-        String[] ids = rest.split("[,;]", -1);
-        String[] result = new String[ids.length + 1];
+        List<String> ids = parseStudentList(line.substring(semicolon + 1));
+        String[] result = new String[ids.size() + 1];
         result[0] = code;
-        for (int i = 0; i < ids.length; i++) {
-            result[i + 1] = ids[i].trim();
+        for (int i = 0; i < ids.size(); i++) {
+            result[i + 1] = ids.get(i);
         }
 
         return result;
+    }
+
+    public static boolean isStudentListStart(String line) {
+        return line != null && line.trim().startsWith("[");
+    }
+
+    public static boolean isStudentListEnd(String line) {
+        return line != null && line.trim().endsWith("]");
+    }
+
+    public static List<String> parseStudentList(String text) {
+        String t = text.trim();
+        if (t.startsWith("[")) {
+            t = t.substring(1);
+        }
+
+        if (t.endsWith("]")) {
+            t = t.substring(0, t.length() - 1);
+        }
+
+        List<String> ids = new ArrayList<>();
+        if (t.trim().isEmpty()) {
+            return ids;
+        }
+
+        for (String part : t.split("[,;]", -1)) {
+            ids.add(unquote(part));
+        }
+
+        return ids;
+    }
+
+    public static String unquote(String text) {
+        String t = text.trim();
+        if (t.length() >= 2) {
+            char first = t.charAt(0);
+            char last = t.charAt(t.length() - 1);
+            if ((first == '\'' || first == '"') && first == last) {
+                return t.substring(1, t.length() - 1).trim();
+            }
+        }
+
+        return t;
     }
 
     public static Integer parsePositiveInt(String text) {
@@ -114,11 +164,13 @@ public final class CsvFileReader {
     }
 
     public static boolean looksLikeHeader(String line) {
-        String t = line.toLowerCase();
-        String[] words = {"id", "capacity", "kapasite", "course", "code", "ders", "duration",
-                "süre", "sure", "student", "öğrenci", "ogrenci", "room", "classroom", "sınıf", "sinif", "derslik"};
-        for (String w : words) {
-            if (t.contains(w)) {
+        String t = line.trim().toLowerCase(Locale.ROOT);
+        if (t.split("\\s+").length >= 3) {
+            return true;
+        }
+
+        for (String token : t.split("[;,\\s]+")) {
+            if (HEADER_WORDS.contains(token)) {
                 return true;
             }
         }

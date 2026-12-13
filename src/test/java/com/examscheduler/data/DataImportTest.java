@@ -3,6 +3,7 @@ package com.examscheduler.data;
 import com.examscheduler.model.Classroom;
 import com.examscheduler.model.Course;
 import com.examscheduler.model.Exam;
+import com.examscheduler.model.Student;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -190,6 +191,81 @@ class DataImportTest {
         assertTrue(ok.isSuccessful(), ok.getErrorSummary());
         assertEquals(1, service.getRepository().findCourseByCode("se302").orElseThrow().getStudentCount());
         assertNotNull(service.getRegistrationFile());
+    }
+
+    @Test
+    void importsInstructorSampleFiles() {
+        DataImportService service = new DataImportService();
+        DataRepository repo = service.getRepository();
+        ImportResult<Classroom> rooms = service.importClassrooms(new File("samples/classrooms.csv"));
+        ImportResult<Course> courses = service.importCourses(new File("samples/courses.csv"));
+        ImportResult<Student> students = service.importStudents(new File("samples/students.csv"));
+        ImportResult<Course> attendance = service.importRegistrations(new File("samples/attendance.csv"));
+        assertTrue(rooms.isSuccessful(), rooms.getErrorSummary());
+        assertTrue(courses.isSuccessful(), courses.getErrorSummary());
+        assertTrue(students.isSuccessful(), students.getErrorSummary());
+        assertTrue(attendance.isSuccessful(), attendance.getErrorSummary());
+
+        assertEquals(10, repo.getClassrooms().size());
+        assertEquals(40, repo.getClassrooms().get(1).getCapacity());
+        assertEquals(20, repo.getCourses().size());
+        assertEquals(250, repo.getStudents().size());
+        assertEquals(40, repo.findCourseByCode("CourseCode_01").orElseThrow().getStudentCount());
+        assertTrue(repo.findCourseByCode("CourseCode_01").orElseThrow().hasStudent("Std_ID_170"));
+        assertEquals(20, service.getCoursesUsingDefaultDuration().size());
+        assertTrue(service.isReadyToSchedule());
+    }
+
+    @Test
+    void coursesWithoutDurationUseTheDefault() throws IOException {
+        DataImportService service = new DataImportService();
+        assertTrue(service.importCourses(write("courses.csv", "ALL OF THE COURSES IN THE SYSTEM\nA1\nB1;60\n")).isSuccessful());
+        DataRepository repo = service.getRepository();
+        assertEquals(CourseImporter.DEFAULT_EXAM_DURATION_MINUTES, repo.findCourseByCode("A1").orElseThrow().getExamDurationMinutes());
+        assertEquals(60, repo.findCourseByCode("B1").orElseThrow().getExamDurationMinutes());
+
+        service.setDefaultExamDurationMinutes(120);
+        assertEquals(120, repo.findCourseByCode("A1").orElseThrow().getExamDurationMinutes());
+        assertEquals(60, repo.findCourseByCode("B1").orElseThrow().getExamDurationMinutes());
+        assertEquals(List.of("A1"), service.getCoursesUsingDefaultDuration());
+    }
+
+    @Test
+    void readsAttendanceListFormat() throws IOException {
+        List<Course> courses = List.of(new Course("C1", 60), new Course("C2", 60));
+        File f = write("att.csv", "C1\n['S1', 'S2']\n\nC2\n['S2',\n 'S3']\n");
+        ImportResult<Course> r = new EnrollmentImporter(new DataValidator(), courses).importFile(f);
+        assertTrue(r.isSuccessful(), r.getErrorSummary());
+        assertEquals(2, r.getItems().get(0).getStudentCount());
+        assertEquals(2, r.getItems().get(1).getStudentCount());
+        assertSame(r.getItems().get(0).getStudents().get(1), r.getItems().get(1).getStudents().get(0));
+    }
+
+    @Test
+    void reportsAttendanceListErrors() throws IOException {
+        List<Course> courses = List.of(new Course("C1", 60), new Course("C2", 60));
+        List<Student> known = List.of(new Student("S1"), new Student("S2"));
+        File f = write("att.csv", "C1\n['S1', 'S9']\nXX\n['S1']\nC2\nC1\n['S1'\n");
+        ImportResult<Course> r = new EnrollmentImporter(new DataValidator(), courses, known).importFile(f);
+        assertFalse(r.isSuccessful());
+        assertTrue(hasError(r, 2, "Unknown student ID S9"));
+        assertTrue(hasError(r, 3, "Unknown course code XX"));
+        assertTrue(hasError(r, 5, "No student list found for course C2"));
+        assertTrue(hasError(r, 7, "not closed"));
+    }
+
+    @Test
+    void importsStudentFileAndReportsDuplicates() throws IOException {
+        ImportResult<Student> ok = new StudentImporter(new DataValidator())
+                .importFile(write("st.csv", "ALL OF THE STUDENTS IN THE SYSTEM\nS1\nS2\n"));
+        assertTrue(ok.isSuccessful(), ok.getErrorSummary());
+        assertEquals(2, ok.getItems().size());
+
+        ImportResult<Student> bad = new StudentImporter(new DataValidator())
+                .importFile(write("st2.csv", "S1\nS1\nS 3\nS4;S5\n"));
+        assertTrue(hasError(bad, 2, "Duplicate student ID S1"));
+        assertTrue(hasError(bad, 3, "contains spaces"));
+        assertTrue(hasError(bad, 4, "one student ID per line"));
     }
 
     @Test

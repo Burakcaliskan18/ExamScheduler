@@ -9,7 +9,7 @@ import java.util.Set;
 
 public class Course {
     private final String courseCode;
-    private final int examDurationMinutes;
+    private int examDurationMinutes;
     private final List<Student> students = new ArrayList<>();
     private final Set<String> studentIds = new HashSet<>();
 
@@ -32,6 +32,14 @@ public class Course {
 
     public int getExamDurationMinutes() {
         return examDurationMinutes;
+    }
+
+    public void setExamDurationMinutes(int examDurationMinutes) {
+        if (examDurationMinutes <= 0) {
+            throw new IllegalArgumentException("Exam duration must be positive: " + examDurationMinutes);
+        }
+
+        this.examDurationMinutes = examDurationMinutes;
     }
 
     public List<Student> getStudents() {
