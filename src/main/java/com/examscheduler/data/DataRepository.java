@@ -5,66 +5,132 @@ import com.examscheduler.model.Course;
 import com.examscheduler.model.Exam;
 import com.examscheduler.model.Student;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class DataRepository {
-    private List<Classroom> classrooms;
-    private List<Course> courses;
-    private List<Exam> schedule;
+    private List<Classroom> classrooms = new ArrayList<>();
+
+    private List<Course> courses = new ArrayList<>();
+
+    private List<Exam> schedule = new ArrayList<>();
 
     public void replaceClassrooms(List<Classroom> classrooms) {
+        this.classrooms = classrooms == null ? new ArrayList<>() : new ArrayList<>(classrooms);
+        invalidateSchedule();
     }
 
     public void replaceCourses(List<Course> courses) {
+        this.courses = courses == null ? new ArrayList<>() : new ArrayList<>(courses);
+        invalidateSchedule();
     }
 
     public List<Classroom> getClassrooms() {
-        return null;
+        return Collections.unmodifiableList(classrooms);
     }
 
     public List<Course> getCourses() {
-        return null;
+        return Collections.unmodifiableList(courses);
     }
 
     public List<Student> getStudents() {
-        return null;
+        Map<String, Student> unique = new LinkedHashMap<>();
+        for (Course c : courses) {
+            for (Student s : c.getStudents()) {
+                unique.putIfAbsent(s.getStudentId(), s);
+            }
+        }
+
+        return new ArrayList<>(unique.values());
     }
 
     public Optional<Classroom> findClassroomById(String classroomId) {
-        return Optional.empty();
+        if (classroomId == null) {
+            return Optional.empty();
+        }
+
+        String id = classroomId.trim();
+        return classrooms.stream().filter(c -> c.getClassroomId().equalsIgnoreCase(id)).findFirst();
     }
 
     public Optional<Course> findCourseByCode(String courseCode) {
-        return Optional.empty();
+        if (courseCode == null) {
+            return Optional.empty();
+        }
+
+        String code = courseCode.trim();
+        return courses.stream().filter(c -> c.getCourseCode().equalsIgnoreCase(code)).findFirst();
     }
 
     public Optional<Student> findStudentById(String studentId) {
+        if (studentId == null) {
+            return Optional.empty();
+        }
+
+        String id = studentId.trim();
+        for (Course c : courses) {
+            for (Student s : c.getStudents()) {
+                if (s.getStudentId().equalsIgnoreCase(id)) {
+                    return Optional.of(s);
+                }
+            }
+        }
+
         return Optional.empty();
     }
 
+    public List<Course> findCoursesOfStudent(String studentId) {
+        List<Course> result = new ArrayList<>();
+        for (Course c : courses) {
+            if (c.hasStudent(studentId)) {
+                result.add(c);
+            }
+        }
+
+        return result;
+    }
+
     public void saveSchedule(List<Exam> schedule) {
+        this.schedule = schedule == null ? new ArrayList<>() : new ArrayList<>(schedule);
     }
 
     public List<Exam> getSchedule() {
-        return null;
+        return Collections.unmodifiableList(schedule);
     }
 
     public void invalidateSchedule() {
+        schedule = new ArrayList<>();
     }
 
     public boolean hasRequiredData() {
+        if (classrooms.isEmpty() || courses.isEmpty()) {
+            return false;
+        }
+
+        for (Course c : courses) {
+            if (c.getStudentCount() > 0) {
+                return true;
+            }
+        }
+
         return false;
     }
 
     public void clear() {
+        classrooms = new ArrayList<>();
+        courses = new ArrayList<>();
+        schedule = new ArrayList<>();
     }
 
     public boolean hasSchedule() {
-        return false;
+        return !schedule.isEmpty();
     }
 
     public boolean isEmpty() {
-        return false;
+        return classrooms.isEmpty() && courses.isEmpty() && schedule.isEmpty();
     }
 }

@@ -1,27 +1,34 @@
 package com.examscheduler.data;
 
 public class ValidationError {
-    private String fileName;
-    private int lineNumber;
-    private String message;
+    private final String fileName;
+    private final int lineNumber;
+    private final String message;
 
     public ValidationError(String fileName, int lineNumber, String message) {
+        this.fileName = fileName == null ? "" : fileName;
+        this.lineNumber = Math.max(0, lineNumber);
+        this.message = message == null ? "" : message;
     }
 
     public String getFileName() {
-        return null;
+        return fileName;
     }
 
     public int getLineNumber() {
-        return 0;
+        return lineNumber;
     }
 
     public String getMessage() {
-        return null;
+        return message;
     }
 
     @Override
     public String toString() {
-        return null;
+        if (lineNumber > 0) {
+            return fileName + ", line " + lineNumber + ": " + message;
+        }
+
+        return fileName + ": " + message;
     }
 }

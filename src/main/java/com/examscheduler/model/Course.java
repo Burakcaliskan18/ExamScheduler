@@ -1,54 +1,85 @@
 package com.examscheduler.model;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 public class Course {
-    private String courseCode;
-    private int examDurationMinutes;
-    private List<Student> students;
+    private final String courseCode;
+    private final int examDurationMinutes;
+    private final List<Student> students = new ArrayList<>();
+    private final Set<String> studentIds = new HashSet<>();
 
     public Course(String courseCode, int examDurationMinutes) {
+        if (courseCode == null || courseCode.trim().isEmpty()) {
+            throw new IllegalArgumentException("Course code must not be empty");
+        }
+
+        if (examDurationMinutes <= 0) {
+            throw new IllegalArgumentException("Exam duration must be positive: " + examDurationMinutes);
+        }
+
+        this.courseCode = courseCode.trim();
+        this.examDurationMinutes = examDurationMinutes;
     }
 
     public String getCourseCode() {
-        return null;
+        return courseCode;
     }
 
     public int getExamDurationMinutes() {
-        return 0;
+        return examDurationMinutes;
     }
 
     public List<Student> getStudents() {
-        return null;
+        return Collections.unmodifiableList(students);
     }
 
     public int getStudentCount() {
-        return 0;
+        return students.size();
     }
 
     public void addStudent(Student student) {
+        if (student == null) {
+            throw new IllegalArgumentException("Student must not be null");
+        }
+
+        if (studentIds.add(student.getStudentId())) {
+            students.add(student);
+        }
     }
 
     public boolean hasStudent(String studentId) {
-        return false;
+        return studentId != null && studentIds.contains(studentId.trim());
     }
 
     public boolean isValid() {
-        return false;
+        return !courseCode.isEmpty() && examDurationMinutes > 0 && !students.isEmpty();
     }
 
     @Override
     public boolean equals(Object other) {
-        return false;
+        if (this == other) {
+            return true;
+        }
+
+        if (!(other instanceof Course)) {
+            return false;
+        }
+
+        return Objects.equals(courseCode, ((Course) other).getCourseCode());
     }
 
     @Override
     public int hashCode() {
-        return 0;
+        return Objects.hashCode(courseCode);
     }
 
     @Override
     public String toString() {
-        return null;
+        return courseCode;
     }
 }
