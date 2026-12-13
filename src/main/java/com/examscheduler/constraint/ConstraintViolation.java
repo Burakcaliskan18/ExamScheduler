@@ -1,42 +1,63 @@
 package com.examscheduler.constraint;
 
+/**
+ * One broken hard constraint, with as much context as is known.
+ * Unknown text fields are {@code null}; unknown day/slot are {@code 0}.
+ */
 public class ConstraintViolation {
-    private ConstraintType type;
-    private String courseCode;
-    private String studentId;
-    private String classroomId;
-    private int day;
-    private int slot;
-    private String message;
+    private final ConstraintType type;
+    private final String courseCode;
+    private final String studentId;
+    private final String classroomId;
+    private final int day;
+    private final int slot;
+    private final String message;
 
     public ConstraintViolation(ConstraintType type, String message) {
+        this(type, null, null, null, 0, 0, message);
+    }
+
+    public ConstraintViolation(ConstraintType type, String courseCode, String studentId,
+                               String classroomId, int day, int slot, String message) {
+        this.type = type;
+        this.courseCode = courseCode;
+        this.studentId = studentId;
+        this.classroomId = classroomId;
+        this.day = day;
+        this.slot = slot;
+        this.message = message;
     }
 
     public ConstraintType getType() {
-        return null;
+        return type;
     }
 
     public String getCourseCode() {
-        return null;
+        return courseCode;
     }
 
     public String getStudentId() {
-        return null;
+        return studentId;
     }
 
     public String getClassroomId() {
-        return null;
+        return classroomId;
     }
 
     public int getDay() {
-        return 0;
+        return day;
     }
 
     public int getSlot() {
-        return 0;
+        return slot;
     }
 
     public String getMessage() {
-        return null;
+        return message;
+    }
+
+    @Override
+    public String toString() {
+        return "[" + type + "] " + message;
     }
 }
