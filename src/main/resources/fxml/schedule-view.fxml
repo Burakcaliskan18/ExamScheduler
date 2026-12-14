@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.examscheduler.gui.controller.ScheduleQueryController"
+            styleClass="page">
+
+    <!-- Page header and filtering options -->
+    <top>
+
+        <VBox spacing="15">
+
+            <Label text="View Schedule"
+                   styleClass="page-title"/>
+
+            <Label text="View and filter the generated exam schedule."
+                   wrapText="true"
+                   styleClass="description"/>
+
+            <!-- Schedule filters -->
+            <VBox spacing="12" styleClass="content-card">
+
+                <Label text="Schedule Filters"
+                       styleClass="section-title"/>
+
+                <GridPane hgap="15" vgap="12">
+
+                    <columnConstraints>
+                        <ColumnConstraints minWidth="110"/>
+                        <ColumnConstraints hgrow="ALWAYS"/>
+                    </columnConstraints>
+
+                    <Label text="View By:"
+                           GridPane.rowIndex="0"
+                           GridPane.columnIndex="0"/>
+
+                    <ComboBox fx:id="filterTypeComboBox"
+                              promptText="Select filter type"
+                              maxWidth="Infinity"
+                              disable="true"
+                              GridPane.rowIndex="0"
+                              GridPane.columnIndex="1"/>
+
+                    <Label text="Search Value:"
+                           GridPane.rowIndex="1"
+                           GridPane.columnIndex="0"/>
+
+                    <TextField fx:id="searchField"
+                               promptText="Enter student ID, course code, classroom or day"
+                               disable="true"
+                               GridPane.rowIndex="1"
+                               GridPane.columnIndex="1"/>
+
+                </GridPane>
+
+                <!-- Filter actions -->
+                <HBox spacing="10">
+
+                    <Button fx:id="searchButton"
+                            text="Search"
+                            disable="true"/>
+
+                    <Button fx:id="showAllButton"
+                            text="Show All"
+                            onAction="#displayFullSchedule"
+                            disable="true"/>
+
+                    <Button fx:id="resetFiltersButton"
+                            text="Reset Filters"
+                            onAction="#resetFilters"
+                            disable="true"/>
+
+                </HBox>
+
+            </VBox>
+
+            <!-- Table header -->
+            <HBox spacing="10" alignment="CENTER_LEFT">
+
+                <Label text="Exam Schedule"
+                       styleClass="section-title"/>
+
+                <Region HBox.hgrow="ALWAYS"/>
+
+                <Label fx:id="resultCountLabel"
+                       text="0 results"
+                       styleClass="description"/>
+
+                <Button fx:id="refreshButton"
+                        text="Refresh"
+                        onAction="#refreshScheduleView"
+                        disable="true"/>
+
+            </HBox>
+
+        </VBox>
+
+    </top>
+
+    <!-- Exam schedule table -->
+    <center>
+
+        <TableView fx:id="scheduleTable">
+
+            <columns>
+
+                <TableColumn fx:id="dayColumn"
+                             text="Day"
+                             prefWidth="60"/>
+
+                <TableColumn fx:id="dateColumn"
+                             text="Date"
+                             prefWidth="100"/>
+
+                <TableColumn fx:id="startTimeColumn"
+                             text="Start Time"
+                             prefWidth="90"/>
+
+                <TableColumn fx:id="endTimeColumn"
+                             text="End Time"
+                             prefWidth="90"/>
+
+                <TableColumn fx:id="courseColumn"
+                             text="Course"
+                             prefWidth="100"/>
+
+                <TableColumn fx:id="classroomColumn"
+                             text="Classroom"
+                             prefWidth="100"/>
+
+                <TableColumn fx:id="studentCountColumn"
+                             text="Students"
+                             prefWidth="80"/>
+
+            </columns>
+
+            <placeholder>
+
+                <Label text="No exam schedule available. Generate a schedule first."
+                       wrapText="true"
+                       styleClass="description"/>
+
+            </placeholder>
+
+        </TableView>
+
+    </center>
+
+    <!-- Query status -->
+    <bottom>
+
+        <HBox spacing="10" alignment="CENTER_LEFT">
+
+            <Label fx:id="queryStatusLabel"
+                   text="No schedule has been generated yet."
+                   wrapText="true"
+                   styleClass="description"/>
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <Button fx:id="clearResultsButton"
+                    text="Clear Results"
+                    onAction="#clearSearchResults"
+                    disable="true"/>
+
+        </HBox>
+
+    </bottom>
+
+</BorderPane>
