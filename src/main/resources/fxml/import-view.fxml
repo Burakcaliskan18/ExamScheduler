@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.examscheduler.gui.controller.ImportController"
+            fitToWidth="true">
+
+    <content>
+
+        <VBox spacing="20" styleClass="page">
+
+            <!-- Page header -->
+            <Label text="Import Data"
+                   styleClass="page-title"/>
+
+            <Label text="Select the required CSV files before generating an exam schedule."
+                   wrapText="true"
+                   styleClass="description"/>
+
+            <!-- Course registration file -->
+            <VBox spacing="12" styleClass="content-card">
+
+                <Label text="Course Registrations"
+                       styleClass="section-title"/>
+
+                <Label text="CSV file containing course codes and registered students."
+                       wrapText="true"
+                       styleClass="description"/>
+
+                <Label fx:id="courseFileLabel"
+                       text="No file selected"
+                       maxWidth="Infinity"
+                       wrapText="true"
+                       styleClass="file-label"/>
+
+                <HBox spacing="10">
+
+                    <Button text="Browse CSV"
+                            onAction="#selectCourseFile"/>
+
+                    <Button fx:id="importCourseButton"
+                            text="Import"
+                            onAction="#importCourseFile"
+                            disable="true"/>
+
+                    <Button fx:id="reimportCourseButton"
+                            text="Reimport"
+                            onAction="#reimportCourseFile"
+                            disable="true"/>
+
+                </HBox>
+
+            </VBox>
+
+            <!-- Classroom capacity file -->
+            <VBox spacing="12" styleClass="content-card">
+
+                <Label text="Classroom Capacities"
+                       styleClass="section-title"/>
+
+                <Label text="CSV file containing classroom IDs and seating capacities."
+                       wrapText="true"
+                       styleClass="description"/>
+
+                <Label fx:id="classroomFileLabel"
+                       text="No file selected"
+                       maxWidth="Infinity"
+                       wrapText="true"
+                       styleClass="file-label"/>
+
+                <HBox spacing="10">
+
+                    <Button text="Browse CSV"
+                            onAction="#selectClassroomFile"/>
+
+                    <Button fx:id="importClassroomButton"
+                            text="Import"
+                            onAction="#importClassroomFile"
+                            disable="true"/>
+
+                    <Button fx:id="reimportClassroomButton"
+                            text="Reimport"
+                            onAction="#reimportClassroomFile"
+                            disable="true"/>
+
+                </HBox>
+
+            </VBox>
+
+            <!-- Import status -->
+            <Label fx:id="importStatusLabel"
+                   text="Waiting for input files."
+                   wrapText="true"
+                   styleClass="description"/>
+
+            <!-- Data management actions -->
+            <HBox spacing="10">
+
+                <Button text="Clear Selection"
+                        onAction="#clearFileSelection"/>
+
+                <Button fx:id="clearDataButton"
+                        text="Clear Imported Data"
+                        onAction="#clearImportedData"
+                        disable="true"/>
+
+            </HBox>
+
+        </VBox>
+
+    </content>
+
+</ScrollPane>

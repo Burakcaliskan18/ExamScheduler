@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.examscheduler.gui.controller.ConfigurationController"
+            fitToWidth="true">
+
+    <content>
+
+        <VBox spacing="20" styleClass="page">
+
+            <!-- Page header -->
+            <Label text="Exam Configuration"
+                   styleClass="page-title"/>
+
+            <Label text="Configure the exam period and available time slots."
+                   wrapText="true"
+                   styleClass="description"/>
+
+            <!-- Exam period settings -->
+            <VBox spacing="15" styleClass="content-card">
+
+                <Label text="Exam Period"
+                       styleClass="section-title"/>
+
+                <GridPane hgap="20" vgap="15">
+
+                    <columnConstraints>
+                        <ColumnConstraints minWidth="180"/>
+                        <ColumnConstraints hgrow="ALWAYS"/>
+                    </columnConstraints>
+
+                    <!-- Start date -->
+                    <Label text="Start Date:"
+                           GridPane.rowIndex="0"
+                           GridPane.columnIndex="0"/>
+
+                    <DatePicker fx:id="startDatePicker"
+                                promptText="Select date"
+                                maxWidth="Infinity"
+                                GridPane.rowIndex="0"
+                                GridPane.columnIndex="1"/>
+
+                    <!-- Number of exam days -->
+                    <Label text="Number of Days:"
+                           GridPane.rowIndex="1"
+                           GridPane.columnIndex="0"/>
+
+                    <TextField fx:id="daysField"
+                               promptText="e.g. 5"
+                               GridPane.rowIndex="1"
+                               GridPane.columnIndex="1"/>
+
+                    <!-- Number of daily slots -->
+                    <Label text="Slots per Day:"
+                           GridPane.rowIndex="2"
+                           GridPane.columnIndex="0"/>
+
+                    <TextField fx:id="slotsField"
+                               promptText="e.g. 4"
+                               GridPane.rowIndex="2"
+                               GridPane.columnIndex="1"/>
+
+                    <!-- Slot duration -->
+                    <Label text="Slot Duration (minutes):"
+                           GridPane.rowIndex="3"
+                           GridPane.columnIndex="0"/>
+
+                    <TextField fx:id="durationField"
+                               promptText="Enter duration"
+                               GridPane.rowIndex="3"
+                               GridPane.columnIndex="1"/>
+
+                    <!-- Daily start time -->
+                    <Label text="Daily Start Time:"
+                           GridPane.rowIndex="4"
+                           GridPane.columnIndex="0"/>
+
+                    <TextField fx:id="startTimeField"
+                               promptText="HH:mm"
+                               GridPane.rowIndex="4"
+                               GridPane.columnIndex="1"/>
+
+                </GridPane>
+
+            </VBox>
+
+            <!-- Mandatory scheduling constraints -->
+            <VBox spacing="12" styleClass="content-card">
+
+                <Label text="Mandatory Constraints"
+                       styleClass="section-title"/>
+
+                <Label text="No overlapping exams for the same student."
+                       wrapText="true"/>
+
+                <Label text="No consecutive exams for the same student."
+                       wrapText="true"/>
+
+                <Label text="Maximum two exams per student per day."
+                       wrapText="true"/>
+
+                <Label text="Classroom capacity must not be exceeded."
+                       wrapText="true"/>
+
+                <Separator/>
+
+                <Label text="These constraints cannot be disabled."
+                       wrapText="true"
+                       styleClass="description"/>
+
+            </VBox>
+
+            <!-- Configuration status -->
+            <Label fx:id="configurationStatusLabel"
+                   text="Exam configuration has not been saved."
+                   wrapText="true"
+                   styleClass="description"/>
+
+            <!-- Configuration actions -->
+            <HBox spacing="10">
+
+                <Button fx:id="saveConfigurationButton"
+                        text="Save Configuration"
+                        onAction="#saveConfiguration"
+                        disable="true"/>
+
+                <Button fx:id="resetConfigurationButton"
+                        text="Reset"
+                        onAction="#resetConfiguration"
+                        disable="true"/>
+
+            </HBox>
+
+        </VBox>
+
+    </content>
+
+</ScrollPane>

@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.examscheduler.gui.controller.ScheduleController"
+            fitToWidth="true">
+
+    <content>
+
+        <VBox spacing="20" styleClass="page">
+
+            <!-- Page header -->
+            <Label text="Generate Schedule"
+                   styleClass="page-title"/>
+
+            <Label text="Generate an exam schedule using the imported data and configuration."
+                   wrapText="true"
+                   styleClass="description"/>
+
+            <!-- Input readiness -->
+            <VBox spacing="12" styleClass="content-card">
+
+                <Label text="Input Readiness"
+                       styleClass="section-title"/>
+
+                <GridPane hgap="20" vgap="12">
+
+                    <columnConstraints>
+                        <ColumnConstraints hgrow="ALWAYS"/>
+                        <ColumnConstraints minWidth="100"/>
+                    </columnConstraints>
+
+                    <Label text="Course Registrations"
+                           GridPane.rowIndex="0"
+                           GridPane.columnIndex="0"/>
+
+                    <Label fx:id="courseDataStatusLabel"
+                           text="Not ready"
+                           styleClass="description"
+                           GridPane.rowIndex="0"
+                           GridPane.columnIndex="1"/>
+
+                    <Label text="Classroom Capacities"
+                           GridPane.rowIndex="1"
+                           GridPane.columnIndex="0"/>
+
+                    <Label fx:id="classroomDataStatusLabel"
+                           text="Not ready"
+                           styleClass="description"
+                           GridPane.rowIndex="1"
+                           GridPane.columnIndex="1"/>
+
+                    <Label text="Exam Configuration"
+                           GridPane.rowIndex="2"
+                           GridPane.columnIndex="0"/>
+
+                    <Label fx:id="configurationStatusLabel"
+                           text="Not ready"
+                           styleClass="description"
+                           GridPane.rowIndex="2"
+                           GridPane.columnIndex="1"/>
+
+                </GridPane>
+
+            </VBox>
+
+            <!-- Scheduling process -->
+            <VBox spacing="10" styleClass="content-card">
+
+                <Label text="Scheduling Process"
+                       styleClass="section-title"/>
+
+                <Label text="1. Validate input data."/>
+
+                <Label text="2. Generate the exam schedule."/>
+
+                <Label text="3. Allocate classrooms."/>
+
+                <Label text="4. Validate mandatory constraints."/>
+
+            </VBox>
+
+            <!-- Generation status -->
+            <VBox spacing="12" styleClass="content-card">
+
+                <Label text="Generation Status"
+                       styleClass="section-title"/>
+
+                <HBox spacing="10">
+
+                    <Label fx:id="generationStatusLabel"
+                           text="Waiting for required inputs."
+                           wrapText="true"
+                           styleClass="description"/>
+
+                    <Region HBox.hgrow="ALWAYS"/>
+
+                    <Label fx:id="progressLabel"
+                           text="0%"/>
+
+                </HBox>
+
+                <ProgressBar fx:id="generationProgressBar"
+                             progress="0"
+                             maxWidth="Infinity"/>
+
+                <TextArea fx:id="generationResultArea"
+                          promptText="Generation results will appear here."
+                          editable="false"
+                          wrapText="true"
+                          prefRowCount="4"/>
+
+            </VBox>
+
+            <!-- Schedule actions -->
+            <HBox spacing="10">
+
+                <Button fx:id="generateButton"
+                        text="Generate Schedule"
+                        onAction="#generateSchedule"
+                        disable="true"/>
+
+                <Button fx:id="regenerateButton"
+                        text="Regenerate"
+                        onAction="#regenerateSchedule"
+                        disable="true"/>
+
+                <Button fx:id="clearScheduleButton"
+                        text="Clear Schedule"
+                        onAction="#clearSchedule"
+                        disable="true"/>
+
+            </HBox>
+
+        </VBox>
+
+    </content>
+
+</ScrollPane>
