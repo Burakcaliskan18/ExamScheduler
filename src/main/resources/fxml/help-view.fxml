@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.examscheduler.gui.controller.HelpController"
+            fitToWidth="true">
+
+    <content>
+
+        <VBox spacing="20" styleClass="page">
+
+            <!-- Page header -->
+            <Label text="Help &amp; Support"
+                   styleClass="page-title"/>
+
+            <Label text="Learn how to use the Exam Scheduler application."
+                   wrapText="true"
+                   styleClass="description"/>
+
+            <!-- Getting started section -->
+            <VBox spacing="15" styleClass="content-card">
+
+                <Label text="Getting Started"
+                       styleClass="section-title"/>
+
+                <!-- User guide -->
+                <HBox spacing="15" alignment="CENTER_LEFT">
+
+                    <VBox spacing="5" HBox.hgrow="ALWAYS">
+
+                        <Label text="User Guide"
+                               styleClass="item-title"/>
+
+                        <Label text="Learn the general workflow of the application."
+                               wrapText="true"
+                               styleClass="description"/>
+
+                    </VBox>
+
+                    <Button text="View"
+                            onAction="#showUserGuide"
+                            minWidth="80"/>
+
+                </HBox>
+
+                <Separator/>
+
+                <!-- Import instructions -->
+                <HBox spacing="15" alignment="CENTER_LEFT">
+
+                    <VBox spacing="5" HBox.hgrow="ALWAYS">
+
+                        <Label text="Import Instructions"
+                               styleClass="item-title"/>
+
+                        <Label text="Learn how to import course registration and classroom capacity files."
+                               wrapText="true"
+                               styleClass="description"/>
+
+                    </VBox>
+
+                    <Button text="View"
+                            onAction="#showImportInstructions"
+                            minWidth="80"/>
+
+                </HBox>
+
+                <Separator/>
+
+                <!-- Configuration instructions -->
+                <HBox spacing="15" alignment="CENTER_LEFT">
+
+                    <VBox spacing="5" HBox.hgrow="ALWAYS">
+
+                        <Label text="Configuration Instructions"
+                               styleClass="item-title"/>
+
+                        <Label text="Learn how to configure exam days and available time slots."
+                               wrapText="true"
+                               styleClass="description"/>
+
+                    </VBox>
+
+                    <Button text="View"
+                            onAction="#showConfigurationInstructions"
+                            minWidth="80"/>
+
+                </HBox>
+
+                <Separator/>
+
+                <!-- Scheduling instructions -->
+                <HBox spacing="15" alignment="CENTER_LEFT">
+
+                    <VBox spacing="5" HBox.hgrow="ALWAYS">
+
+                        <Label text="Scheduling Instructions"
+                               styleClass="item-title"/>
+
+                        <Label text="Learn how to generate and view exam schedules."
+                               wrapText="true"
+                               styleClass="description"/>
+
+                    </VBox>
+
+                    <Button text="View"
+                            onAction="#showSchedulingInstructions"
+                            minWidth="80"/>
+
+                </HBox>
+
+            </VBox>
+
+            <!-- Support and information section -->
+            <VBox spacing="15" styleClass="content-card">
+
+                <Label text="Support &amp; Information"
+                       styleClass="section-title"/>
+
+                <!-- Constraint information -->
+                <HBox spacing="15" alignment="CENTER_LEFT">
+
+                    <VBox spacing="5" HBox.hgrow="ALWAYS">
+
+                        <Label text="Scheduling Constraints"
+                               styleClass="item-title"/>
+
+                        <Label text="Understand the mandatory rules applied during exam scheduling."
+                               wrapText="true"
+                               styleClass="description"/>
+
+                    </VBox>
+
+                    <Button text="View"
+                            onAction="#showConstraintInformation"
+                            minWidth="80"/>
+
+                </HBox>
+
+                <Separator/>
+
+                <!-- Troubleshooting -->
+                <HBox spacing="15" alignment="CENTER_LEFT">
+
+                    <VBox spacing="5" HBox.hgrow="ALWAYS">
+
+                        <Label text="Troubleshooting"
+                               styleClass="item-title"/>
+
+                        <Label text="Find solutions to common application and scheduling problems."
+                               wrapText="true"
+                               styleClass="description"/>
+
+                    </VBox>
+
+                    <Button text="View"
+                            onAction="#showTroubleshooting"
+                            minWidth="80"/>
+
+                </HBox>
+
+                <Separator/>
+
+                <!-- About application -->
+                <HBox spacing="15" alignment="CENTER_LEFT">
+
+                    <VBox spacing="5" HBox.hgrow="ALWAYS">
+
+                        <Label text="About Application"
+                               styleClass="item-title"/>
+
+                        <Label text="View information about the Exam Scheduler project."
+                               wrapText="true"
+                               styleClass="description"/>
+
+                    </VBox>
+
+                    <Button text="View"
+                            onAction="#showAboutApplication"
+                            minWidth="80"/>
+
+                </HBox>
+
+            </VBox>
+
+        </VBox>
+
+    </content>
+
+</ScrollPane>
