@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.examscheduler.gui.controller.MainController"
+            styleClass="main-container">
+
+    <!-- Top menu bar -->
+    <top>
+        <MenuBar>
+
+            <Menu text="File">
+                <MenuItem text="Import Data"
+                          onAction="#showImportScreen"/>
+
+                <SeparatorMenuItem/>
+
+                <MenuItem text="Exit"
+                          onAction="#exitApplication"/>
+            </Menu>
+
+            <Menu text="Schedule">
+                <MenuItem text="Configuration"
+                          onAction="#showConfigurationScreen"/>
+
+                <MenuItem text="Generate Schedule"
+                          onAction="#showGenerateScheduleScreen"/>
+
+                <MenuItem text="View Schedule"
+                          onAction="#showScheduleScreen"/>
+            </Menu>
+
+            <Menu text="Help">
+                <MenuItem text="User Guide"
+                          onAction="#showHelpScreen"/>
+            </Menu>
+
+        </MenuBar>
+    </top>
+
+    <!-- Sidebar navigation -->
+    <left>
+        <VBox spacing="12"
+              prefWidth="230"
+              styleClass="sidebar">
+
+            <Label text="Exam Scheduler"
+                   styleClass="app-title"/>
+
+            <Label text="STUDENT AFFAIRS"
+                   styleClass="sidebar-subtitle"/>
+
+            <Separator/>
+
+            <Button text="Import Data"
+                    onAction="#showImportScreen"
+                    maxWidth="Infinity"
+                    styleClass="nav-button"/>
+
+            <Button text="Configuration"
+                    onAction="#showConfigurationScreen"
+                    maxWidth="Infinity"
+                    styleClass="nav-button"/>
+
+            <Button text="Generate Schedule"
+                    onAction="#showGenerateScheduleScreen"
+                    maxWidth="Infinity"
+                    styleClass="nav-button"/>
+
+            <Button text="View Schedule"
+                    onAction="#showScheduleScreen"
+                    maxWidth="Infinity"
+                    styleClass="nav-button"/>
+
+            <Button text="Help"
+                    onAction="#showHelpScreen"
+                    maxWidth="Infinity"
+                    styleClass="nav-button"/>
+
+            <Region VBox.vgrow="ALWAYS"/>
+
+            <Button text="Exit"
+                    onAction="#exitApplication"
+                    maxWidth="Infinity"
+                    styleClass="nav-button"/>
+
+            <Label text="SE302 Software Engineering"
+                   styleClass="sidebar-subtitle"/>
+
+        </VBox>
+    </left>
+
+    <!-- Dynamic content area -->
+    <center>
+        <StackPane fx:id="contentArea"/>
+    </center>
+
+</BorderPane>
