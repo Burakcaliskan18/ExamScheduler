@@ -12,12 +12,14 @@ public class TimeSlotTest {
         assertEquals(4,timeSlot.getEndSlot());
     }
     @Test
-    public void testNegativeDay(){
+    public void testInvalidDay(){
         assertThrows(IllegalArgumentException.class, () -> new TimeSlot(-1,2,4));
+        assertThrows(IllegalArgumentException.class, () -> new TimeSlot(0, 1, 2));
     }
     @Test
-    public void testNegativeStartSlot(){
+    public void testInvalidStartSlot(){
         assertThrows(IllegalArgumentException.class , () -> new TimeSlot(1,-1,4));
+        assertThrows(IllegalArgumentException.class,  () -> new TimeSlot(1, 0, 2));
     }
     @Test
     public void testInvalidEndSlots(){
@@ -31,12 +33,13 @@ public class TimeSlotTest {
        assertEquals(2,ts.getEndSlot());
     }
     @Test
-    public void testZeroBasedTimeSlot(){
-        TimeSlot ts = new TimeSlot(0,0,0);
-        assertEquals(0,ts.getDay());
-        assertEquals(0,ts.getStartSlot());
-        assertEquals(0,ts.getEndSlot());
+    public void testOneBasedTimeSlot() {
+        TimeSlot ts = new TimeSlot(1, 1, 1);
+        assertEquals(1, ts.getDay());
+        assertEquals(1, ts.getStartSlot());
+        assertEquals(1, ts.getEndSlot());
     }
+
 
 
 }

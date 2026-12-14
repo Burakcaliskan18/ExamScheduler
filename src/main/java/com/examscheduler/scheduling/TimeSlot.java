@@ -7,11 +7,11 @@ public class TimeSlot {
     private final int endSlot;
 
     public TimeSlot(int day, int startSlot, int endSlot) {
-        if(day<0){
-            throw new IllegalArgumentException("Day can not be negative value");
+        if(day < 1){
+            throw new IllegalArgumentException("Day must be positive");
         }
-        if(startSlot < 0){
-            throw new IllegalArgumentException("Start slot can not be negative value");
+        if(startSlot < 1){
+            throw new IllegalArgumentException("Start slot must be positive");
         }
         if(endSlot < startSlot){
             throw new IllegalArgumentException("End slot can not be smaller than the startslot value ");
