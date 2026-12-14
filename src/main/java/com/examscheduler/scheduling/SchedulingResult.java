@@ -12,20 +12,27 @@ public class SchedulingResult {
     public SchedulingResult(boolean success,
                             List<Exam> scheduledExams,
                             String message) {
+        if(scheduledExams == null){
+            throw new IllegalArgumentException("Scheduled exam list can not be null");
+        }
+        if(message == null){
+            throw new IllegalArgumentException("Message can not be null");
+        }
+
         this.success = success;
-        this.scheduledExams = scheduledExams;
+        this.scheduledExams = List.copyOf(scheduledExams);
         this.message = message;
     }
 
     public boolean isSuccess() {
-        throw new UnsupportedOperationException();
+       return success;
     }
 
     public List<Exam> getScheduledExams() {
-        throw new UnsupportedOperationException();
+        return scheduledExams;
     }
 
     public String getMessage() {
-        throw new UnsupportedOperationException();
+       return message;
     }
 }

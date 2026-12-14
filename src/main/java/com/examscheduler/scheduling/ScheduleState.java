@@ -13,22 +13,28 @@ public class ScheduleState {
     }
 
     public void addExam(Exam exam) {
-        throw new UnsupportedOperationException();
+        if(exam == null){
+            throw new IllegalArgumentException("Exam can not be null");
+        }
+        scheduledExams.add(exam);
     }
 
     public void removeExam(Exam exam) {
-        throw new UnsupportedOperationException();
+        if(exam == null){
+            throw new IllegalArgumentException("Exam can not be null");
+        }
+        scheduledExams.remove(exam);
     }
 
     public List<Exam> getScheduledExams() {
-        throw new UnsupportedOperationException();
+        return List.copyOf(scheduledExams);
     }
 
     public int getScheduledExamCount() {
-        throw new UnsupportedOperationException();
+        return scheduledExams.size();
     }
 
     public void clear() {
-        throw new UnsupportedOperationException();
+        scheduledExams.clear();
     }
 }
