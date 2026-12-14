@@ -9,20 +9,30 @@ public class SchedulingConfig {
     public SchedulingConfig(int numberOfDays,
                             int slotsPerDay,
                             int slotDurationMinutes) {
+        if(numberOfDays <= 0) {
+            throw new IllegalArgumentException("Day  numbers cannot be negative or zero !");
+        }
+        if(slotsPerDay <= 0) {
+            throw new IllegalArgumentException("Slot numbers cannot be negative or zero !");
+        }
+        if(slotDurationMinutes <= 0) {
+            throw new IllegalArgumentException("Slot duration minutes cannot be negative or zero !");
+        }
+
         this.numberOfDays = numberOfDays;
-        this.slotsPerDay = slotsPerDay;
         this.slotDurationMinutes = slotDurationMinutes;
+        this.slotsPerDay = slotsPerDay;
     }
 
     public int getNumberOfDays() {
-        throw new UnsupportedOperationException();
+          return numberOfDays;
     }
 
     public int getSlotsPerDay() {
-        throw new UnsupportedOperationException();
+          return slotsPerDay;
     }
 
     public int getSlotDurationMinutes() {
-        throw new UnsupportedOperationException();
+          return slotDurationMinutes;
     }
 }
