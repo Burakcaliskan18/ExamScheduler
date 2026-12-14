@@ -17,13 +17,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 public class ClassroomOccupancyTest {
 
     private ClassroomOccupancy occupancy;
-    private Classroom room1;
-    private Classroom room2;
+    private FakeClassroom room1;
+    private FakeClassroom room2;
 
     @BeforeEach
     void setUp() {
-        room1 = new Classroom("C101", 40);
-        room2 = new Classroom("C102", 30);
+        room1 = new FakeClassroom("C101", 40);
+        room2 = new FakeClassroom("C102", 30);
 
         occupancy = new ClassroomOccupancy(
                 List.of(room1, room2), 3, 4
