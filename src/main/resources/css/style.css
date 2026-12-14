@@ -1,0 +1,422 @@
+/* =========================================
+   Exam Scheduler - Global Stylesheet
+   ========================================= */
+
+
+/* 1. Global application styles */
+
+.root {
+    -fx-font-family: "Segoe UI", "Arial", sans-serif;
+    -fx-font-size: 13px;
+    -fx-background-color: #F4F6FA;
+}
+
+.main-container {
+    -fx-background-color: #F4F6FA;
+}
+
+.label {
+    -fx-text-fill: #1E304B;
+}
+
+
+/* 2. Menu bar */
+
+.menu-bar {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: transparent transparent #DCE3EB transparent;
+    -fx-padding: 4px 8px;
+}
+
+.menu-bar .label {
+    -fx-text-fill: #1E304B;
+}
+
+.menu-bar .menu:hover,
+.menu-bar .menu:showing {
+    -fx-background-color: #E8EEF7;
+}
+
+.context-menu {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #DCE3EB;
+    -fx-background-radius: 5px;
+    -fx-border-radius: 5px;
+}
+
+.menu-item:focused {
+    -fx-background-color: #E8EEF7;
+}
+
+.menu-item:focused .label {
+    -fx-text-fill: #1E304B;
+}
+
+
+/* 3. Sidebar navigation */
+
+.sidebar {
+    -fx-background-color: #1E304B;
+    -fx-padding: 24px 16px;
+    -fx-spacing: 12px;
+}
+
+.app-title {
+    -fx-font-size: 21px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #FFFFFF;
+}
+
+.sidebar-subtitle {
+    -fx-font-size: 10px;
+    -fx-text-fill: #A3B4CB;
+}
+
+.sidebar .separator .line {
+    -fx-border-color: #425570;
+}
+
+.nav-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 13px;
+    -fx-font-weight: normal;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 12px 14px;
+    -fx-background-radius: 7px;
+    -fx-cursor: hand;
+}
+
+.nav-button:hover {
+    -fx-background-color: #3B5274;
+}
+
+.nav-button:pressed {
+    -fx-background-color: #48658D;
+}
+
+.nav-button:focused {
+    -fx-border-color: #A3B4CB;
+    -fx-border-radius: 7px;
+}
+
+
+/* 4. Page layouts and headings */
+
+.page {
+    -fx-background-color: #F4F6FA;
+    -fx-padding: 24px;
+}
+
+.page-title {
+    -fx-font-size: 27px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1E304B;
+}
+
+.section-title {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1E304B;
+}
+
+.item-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1E304B;
+}
+
+.description {
+    -fx-font-size: 12px;
+    -fx-text-fill: #64748B;
+}
+
+
+/* 5. Content cards */
+
+.content-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 10px;
+    -fx-border-color: #DCE3EB;
+    -fx-border-radius: 10px;
+    -fx-border-width: 1px;
+    -fx-padding: 18px;
+}
+
+.content-card .separator .line {
+    -fx-border-color: #E2E8F0;
+}
+
+.file-label {
+    -fx-background-color: #F4F6FA;
+    -fx-background-radius: 6px;
+    -fx-border-color: #DCE3EB;
+    -fx-border-radius: 6px;
+    -fx-padding: 12px;
+    -fx-text-fill: #64748B;
+}
+
+
+/* 6. Standard buttons */
+
+.button {
+    -fx-background-color: #254B80;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-background-radius: 6px;
+    -fx-padding: 9px 15px;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: #3B5274;
+}
+
+.button:pressed {
+    -fx-background-color: #1E304B;
+}
+
+.button:focused {
+    -fx-border-color: #7395BF;
+    -fx-border-radius: 6px;
+}
+
+.button:disabled {
+    -fx-background-color: #A6B5C9;
+    -fx-text-fill: #FFFFFF;
+    -fx-opacity: 0.75;
+    -fx-cursor: default;
+}
+
+
+/* Preserve sidebar button appearance */
+
+.sidebar .nav-button {
+    -fx-background-color: transparent;
+    -fx-font-weight: normal;
+    -fx-padding: 12px 14px;
+    -fx-background-radius: 7px;
+}
+
+.sidebar .nav-button:hover {
+    -fx-background-color: #3B5274;
+}
+
+.sidebar .nav-button:pressed {
+    -fx-background-color: #48658D;
+}
+
+
+/* 7. Text input fields */
+
+.text-field,
+.text-area {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 6px;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 6px;
+    -fx-text-fill: #1E304B;
+    -fx-prompt-text-fill: #94A3B8;
+}
+
+.text-field {
+    -fx-padding: 9px 11px;
+}
+
+.text-field:focused,
+.text-area:focused {
+    -fx-border-color: #254B80;
+}
+
+.text-area .content {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 6px;
+}
+
+.text-area:readonly .content {
+    -fx-background-color: #F8FAFC;
+}
+
+.text-field:disabled,
+.text-area:disabled {
+    -fx-background-color: #F1F5F9;
+    -fx-opacity: 0.75;
+}
+
+
+/* 8. Combo boxes and date pickers */
+
+.combo-box,
+.date-picker {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 6px;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 6px;
+}
+
+.combo-box:focused,
+.date-picker:focused {
+    -fx-border-color: #254B80;
+}
+
+.combo-box .list-cell {
+    -fx-text-fill: #1E304B;
+    -fx-padding: 8px 10px;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #DCE3EB;
+}
+
+.combo-box-popup .list-cell:hover,
+.combo-box-popup .list-cell:selected {
+    -fx-background-color: #E8EEF7;
+    -fx-text-fill: #1E304B;
+}
+
+.combo-box .arrow-button,
+.date-picker .arrow-button {
+    -fx-background-color: #E8EEF7;
+    -fx-background-radius: 0px 6px 6px 0px;
+}
+
+.combo-box .arrow,
+.date-picker .arrow {
+    -fx-background-color: #254B80;
+}
+
+.date-picker .text-field {
+    -fx-border-color: transparent;
+    -fx-background-radius: 6px 0px 0px 6px;
+}
+
+.combo-box:disabled,
+.date-picker:disabled {
+    -fx-opacity: 0.75;
+}
+
+
+/* 9. Schedule table */
+
+.table-view {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 8px;
+    -fx-border-color: #DCE3EB;
+    -fx-border-radius: 8px;
+    -fx-padding: 0px;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #E8EEF7;
+}
+
+.table-view .column-header,
+.table-view .filler {
+    -fx-background-color: #E8EEF7;
+    -fx-border-color: transparent #DCE3EB #DCE3EB transparent;
+    -fx-padding: 10px 5px;
+}
+
+.table-view .column-header .label {
+    -fx-font-weight: bold;
+    -fx-text-fill: #1E304B;
+}
+
+.table-row-cell {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: transparent transparent #E2E8F0 transparent;
+    -fx-cell-size: 36px;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: #F8FAFC;
+}
+
+.table-row-cell:filled:hover {
+    -fx-background-color: #E8EEF7;
+}
+
+.table-row-cell:filled:selected {
+    -fx-background-color: #D6E4F5;
+}
+
+.table-cell {
+    -fx-text-fill: #1E304B;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 6px 8px;
+}
+
+.table-row-cell:selected .table-cell {
+    -fx-text-fill: #1E304B;
+}
+
+.table-view .placeholder .label {
+    -fx-text-fill: #64748B;
+    -fx-font-size: 13px;
+}
+
+
+/* 10. Progress indicators */
+
+.progress-bar {
+    -fx-pref-height: 12px;
+}
+
+.progress-bar .track {
+    -fx-background-color: #E2E8F0;
+    -fx-background-radius: 8px;
+}
+
+.progress-bar .bar {
+    -fx-background-color: #254B80;
+    -fx-background-radius: 8px;
+    -fx-background-insets: 0px;
+    -fx-padding: 5px;
+}
+
+
+/* 11. Scroll panes and scroll bars */
+
+.scroll-pane {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0px;
+    -fx-padding: 0px;
+}
+
+.scroll-pane > .viewport {
+    -fx-background-color: #F4F6FA;
+}
+
+.scroll-bar:vertical,
+.scroll-bar:horizontal {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .track {
+    -fx-background-color: #F1F5F9;
+    -fx-background-radius: 6px;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: #CBD5E1;
+    -fx-background-radius: 6px;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: #94A3B8;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-background-color: transparent;
+    -fx-padding: 3px;
+}
+
+
+/* 12. Schedule view spacing */
+
+BorderPane.page > .table-view {
+    -fx-border-insets: 15px 0px 15px 0px;
+    -fx-background-insets: 15px 0px 15px 0px;
+}
