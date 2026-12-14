@@ -1,0 +1,296 @@
+
+package com.examscheduler.allocation;
+
+import com.examscheduler.model.Classroom;
+import com.examscheduler.model.Course;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Unit tests for classroom selection, combination generation
+ * and reservation operations.
+ *
+ * @author Şilan Atçı
+ * @version 1.0
+ */
+class ClassroomAllocatorTest {
+
+    private Classroom classroom1;
+    private Classroom classroom2;
+    private Classroom classroom3;
+
+    private ClassroomOccupancy occupancy;
+    private ClassroomAllocator allocator;
+
+    @BeforeEach
+    void setUp() {
+        classroom1 = new FakeClassroom("C101", 20);
+        classroom2 = new FakeClassroom("C102", 30);
+        classroom3 = new FakeClassroom("C103", 70);
+
+        List<Classroom> classrooms = List.of(
+                classroom1, classroom2, classroom3
+        );
+
+        occupancy = new ClassroomOccupancy(classrooms, 3, 5);
+        allocator = new ClassroomAllocator(classrooms, occupancy);
+    }
+
+    // Classroom availability tests
+
+    @Test
+    void allClassroomsAreInitiallyAvailable() {
+        List<Classroom> available =
+                allocator.findAvailableClassrooms(1, 1, 1);
+
+        assertEquals(3, available.size());
+        assertTrue(available.contains(classroom1));
+        assertTrue(available.contains(classroom2));
+        assertTrue(available.contains(classroom3));
+    }
+
+    @Test
+    void reservedClassroomIsExcluded() {
+        occupancy.reserve("C101", 1, 1, 1);
+
+        List<Classroom> available =
+                allocator.findAvailableClassrooms(1, 1, 1);
+
+        assertEquals(2, available.size());
+        assertFalse(available.contains(classroom1));
+    }
+
+    @Test
+    void classroomMustBeAvailableThroughoutExam() {
+        occupancy.reserve("C102", 1, 2, 2);
+
+        List<Classroom> available =
+                allocator.findAvailableClassrooms(1, 1, 3);
+
+        assertEquals(2, available.size());
+        assertFalse(available.contains(classroom2));
+    }
+
+    // Greedy classroom allocation tests
+
+    @Test
+    void smallestSuitableClassroomIsSelected() {
+        Course course = new FakeCourse("CE101", 15);
+
+        Optional<List<Classroom>> result =
+                allocator.allocateClassrooms(course, 1, 1, 1);
+
+        assertTrue(result.isPresent());
+        assertEquals(1, result.get().size());
+        assertSame(classroom1, result.get().get(0));
+    }
+
+    @Test
+    void multipleClassroomsAreSelectedWhenRequired() {
+        Course course = new FakeCourse("CE101", 100);
+
+        Optional<List<Classroom>> result =
+                allocator.allocateClassrooms(course, 1, 1, 1);
+
+        assertTrue(result.isPresent());
+        assertEquals(2, result.get().size());
+        assertTrue(result.get().contains(classroom2));
+        assertTrue(result.get().contains(classroom3));
+    }
+
+    @Test
+    void insufficientCapacityReturnsEmptyOptional() {
+        Course course = new FakeCourse("CE101", 130);
+
+        Optional<List<Classroom>> result =
+                allocator.allocateClassrooms(course, 1, 1, 1);
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void allocationDoesNotReserveClassrooms() {
+        Course course = new FakeCourse("CE101", 100);
+
+        allocator.allocateClassrooms(course, 1, 1, 2);
+
+        assertTrue(occupancy.isAvailable("C101", 1, 1, 2));
+        assertTrue(occupancy.isAvailable("C102", 1, 1, 2));
+        assertTrue(occupancy.isAvailable("C103", 1, 1, 2));
+    }
+
+    // Classroom combination tests
+
+    @Test
+    void allNecessaryCombinationsAreGenerated() {
+        Course course = new FakeCourse("CE101", 45);
+
+        List<List<Classroom>> combinations =
+                allocator.findFeasibleCombinations(course, 1, 1, 1);
+
+        assertEquals(2, combinations.size());
+
+        assertTrue(combinations.stream().anyMatch(
+                combination -> combination.size() == 2
+                        && combination.contains(classroom1)
+                        && combination.contains(classroom2)
+        ));
+
+        assertTrue(combinations.stream().anyMatch(
+                combination -> combination.size() == 1
+                        && combination.contains(classroom3)
+        ));
+    }
+
+    @Test
+    void redundantClassroomsAreExcludedFromCombinations() {
+        Course course = new FakeCourse("CE101", 15);
+
+        List<List<Classroom>> combinations =
+                allocator.findFeasibleCombinations(course, 1, 1, 1);
+
+        assertEquals(3, combinations.size());
+
+        for (List<Classroom> combination : combinations) {
+            assertEquals(1, combination.size());
+        }
+    }
+
+    @Test
+    void unavailableClassroomsAreExcludedFromCombinations() {
+        Course course = new FakeCourse("CE101", 45);
+
+        occupancy.reserve("C103", 1, 1, 1);
+
+        List<List<Classroom>> combinations =
+                allocator.findFeasibleCombinations(course, 1, 1, 1);
+
+        assertEquals(1, combinations.size());
+        assertEquals(2, combinations.get(0).size());
+        assertTrue(combinations.get(0).contains(classroom1));
+        assertTrue(combinations.get(0).contains(classroom2));
+        assertFalse(combinations.get(0).contains(classroom3));
+    }
+
+    @Test
+    void insufficientCapacityReturnsEmptyCombinationList() {
+        Course course = new FakeCourse("CE101", 130);
+
+        List<List<Classroom>> combinations =
+                allocator.findFeasibleCombinations(course, 1, 1, 1);
+
+        assertTrue(combinations.isEmpty());
+    }
+
+    @Test
+    void combinationSearchDoesNotReserveClassrooms() {
+        Course course = new FakeCourse("CE101", 45);
+
+        allocator.findFeasibleCombinations(course, 1, 1, 2);
+
+        assertTrue(occupancy.isAvailable("C101", 1, 1, 2));
+        assertTrue(occupancy.isAvailable("C102", 1, 1, 2));
+        assertTrue(occupancy.isAvailable("C103", 1, 1, 2));
+    }
+
+    @Test
+    void alternativeCombinationAllowsBothExamsToFit() {
+        Course courseA = new FakeCourse("CE101", 15);
+        Course courseB = new FakeCourse("CE102", 100);
+
+        // An unsuitable classroom choice blocks the second exam.
+        allocator.reserveClassrooms(List.of(classroom3), 1, 1, 1);
+
+        assertTrue(
+                allocator.allocateClassrooms(courseB, 1, 1, 1)
+                        .isEmpty()
+        );
+
+        // Undo the unsuitable classroom selection.
+        allocator.releaseClassrooms(List.of(classroom3), 1, 1, 1);
+
+        List<List<Classroom>> alternatives =
+                allocator.findFeasibleCombinations(courseA, 1, 1, 1);
+
+        boolean bothExamsFit = false;
+
+        // Try alternative classroom combinations.
+        for (List<Classroom> combination : alternatives) {
+
+            allocator.reserveClassrooms(combination, 1, 1, 1);
+
+            Optional<List<Classroom>> secondAllocation =
+                    allocator.allocateClassrooms(courseB, 1, 1, 1);
+
+            if (secondAllocation.isPresent()) {
+                allocator.reserveClassrooms(
+                        secondAllocation.get(), 1, 1, 1
+                );
+
+                bothExamsFit = true;
+                break;
+            }
+
+            allocator.releaseClassrooms(combination, 1, 1, 1);
+        }
+
+        assertTrue(bothExamsFit);
+    }
+
+    // Reservation and release tests
+
+    @Test
+    void multipleClassroomsCanBeReserved() {
+        allocator.reserveClassrooms(
+                List.of(classroom1, classroom2), 1, 1, 3
+        );
+
+        assertFalse(occupancy.isAvailable("C101", 1, 1, 3));
+        assertFalse(occupancy.isAvailable("C102", 1, 1, 3));
+        assertTrue(occupancy.isAvailable("C103", 1, 1, 3));
+    }
+
+    @Test
+    void reservedClassroomsCanBeReleased() {
+        List<Classroom> selected =
+                List.of(classroom1, classroom2);
+
+        allocator.reserveClassrooms(selected, 1, 1, 3);
+        allocator.releaseClassrooms(selected, 1, 1, 3);
+
+        assertTrue(occupancy.isAvailable("C101", 1, 1, 3));
+        assertTrue(occupancy.isAvailable("C102", 1, 1, 3));
+    }
+
+    @Test
+    void failedReservationDoesNotAffectOtherClassrooms() {
+        occupancy.reserve("C102", 1, 1, 1);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> allocator.reserveClassrooms(
+                        List.of(classroom1, classroom2), 1, 1, 1
+                )
+        );
+
+        assertTrue(occupancy.isAvailable("C101", 1, 1, 1));
+        assertFalse(occupancy.isAvailable("C102", 1, 1, 1));
+    }
+
+    @Test
+    void duplicateClassroomReservationIsRejected() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> allocator.reserveClassrooms(
+                        List.of(classroom1, classroom1), 1, 1, 1
+                )
+        );
+
+        assertTrue(occupancy.isAvailable("C101", 1, 1, 1));
+    }
+}

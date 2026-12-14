@@ -31,4 +31,13 @@ class FakeClassroom extends Classroom {
     public boolean canFit(int studentCount) {
         return studentCount <= capacity;
     }
+    @Override
+    public boolean equals(Object obj) {
+        return this == obj;
+    }
+
+    @Override
+    public int hashCode() {
+        return System.identityHashCode(this);
+    }
 }
