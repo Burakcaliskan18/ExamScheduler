@@ -1,5 +1,6 @@
 package com.examscheduler.gui;
 
+import com.examscheduler.data.DataRepository;
 import com.examscheduler.scheduling.SchedulingConfig;
 
 import java.io.File;
@@ -13,6 +14,10 @@ public final class ApplicationState {
     private static final ApplicationState INSTANCE =
             new ApplicationState();
 
+    // Shared data repository
+    private final DataRepository dataRepository =
+            new DataRepository();
+
     // Saved exam configuration
     private SchedulingConfig schedulingConfig;
     private LocalDate startDate;
@@ -21,6 +26,8 @@ public final class ApplicationState {
     // Selected CSV files
     private File courseFile;
     private File classroomFile;
+    private File courseListFile;
+    private File studentListFile;
 
     // Prevent external instance creation
     private ApplicationState() {
@@ -28,6 +35,12 @@ public final class ApplicationState {
 
     public static ApplicationState getInstance() {
         return INSTANCE;
+    }
+
+    // Repository management
+
+    public DataRepository getDataRepository() {
+        return dataRepository;
     }
 
     // Configuration management
@@ -41,9 +54,28 @@ public final class ApplicationState {
         Objects.requireNonNull(startDate);
         Objects.requireNonNull(dailyStartTime);
 
+        boolean configurationChanged =
+                !hasConfiguration()
+                        || this.schedulingConfig.getNumberOfDays()
+                        != schedulingConfig.getNumberOfDays()
+                        || this.schedulingConfig.getSlotsPerDay()
+                        != schedulingConfig.getSlotsPerDay()
+                        || this.schedulingConfig.getSlotDurationMinutes()
+                        != schedulingConfig.getSlotDurationMinutes()
+                        || !Objects.equals(this.startDate, startDate)
+                        || !Objects.equals(
+                        this.dailyStartTime, dailyStartTime
+                );
+
         this.schedulingConfig = schedulingConfig;
         this.startDate = startDate;
         this.dailyStartTime = dailyStartTime;
+
+        // Previously generated schedules are no longer
+        // valid when the configuration changes.
+        if (configurationChanged) {
+            dataRepository.invalidateSchedule();
+        }
     }
 
     public SchedulingConfig getSchedulingConfig() {
@@ -70,9 +102,28 @@ public final class ApplicationState {
         schedulingConfig = null;
         startDate = null;
         dailyStartTime = null;
+
+        // Invalidate the schedule when configuration
+        // is removed.
+        dataRepository.invalidateSchedule();
     }
 
     // File selection management
+    public void setCourseListFile(File courseListFile) {
+        this.courseListFile = courseListFile;
+    }
+
+    public File getCourseListFile() {
+        return courseListFile;
+    }
+
+    public void setStudentListFile(File studentListFile) {
+        this.studentListFile = studentListFile;
+    }
+
+    public File getStudentListFile() {
+        return studentListFile;
+    }
 
     public void setCourseFile(File courseFile) {
         this.courseFile = courseFile;
@@ -89,10 +140,11 @@ public final class ApplicationState {
     public File getClassroomFile() {
         return classroomFile;
     }
-
     public void clearFileSelection() {
 
         courseFile = null;
         classroomFile = null;
+        courseListFile = null;
+        studentListFile = null;
     }
 }
