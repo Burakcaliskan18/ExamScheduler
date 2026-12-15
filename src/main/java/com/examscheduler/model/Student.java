@@ -1,27 +1,42 @@
 package com.examscheduler.model;
 
+import java.util.Objects;
+
 public class Student {
-    private String studentId;
+    private final String studentId;
 
     public Student(String studentId) {
+        if (studentId == null || studentId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Student id must not be empty");
+        }
+
+        this.studentId = studentId.trim();
     }
 
     public String getStudentId() {
-        return null;
+        return studentId;
     }
 
     @Override
     public boolean equals(Object other) {
-        return false;
+        if (this == other) {
+            return true;
+        }
+
+        if (!(other instanceof Student)) {
+            return false;
+        }
+
+        return Objects.equals(studentId, ((Student) other).getStudentId());
     }
 
     @Override
     public int hashCode() {
-        return 0;
+        return Objects.hashCode(studentId);
     }
 
     @Override
     public String toString() {
-        return null;
+        return studentId;
     }
 }
