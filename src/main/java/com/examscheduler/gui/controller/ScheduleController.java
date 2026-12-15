@@ -1,6 +1,6 @@
-
 package com.examscheduler.gui.controller;
 
+import com.examscheduler.data.DataRepository;
 import com.examscheduler.gui.ApplicationState;
 import com.examscheduler.gui.DialogManager;
 
@@ -10,12 +10,10 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TextArea;
 
-import java.io.File;
-import java.util.Locale;
-
 public class ScheduleController {
 
     // Input readiness components
+
     @FXML
     private Label courseDataStatusLabel;
 
@@ -26,6 +24,7 @@ public class ScheduleController {
     private Label configurationStatusLabel;
 
     // Generation status components
+
     @FXML
     private Label generationStatusLabel;
 
@@ -39,6 +38,7 @@ public class ScheduleController {
     private TextArea generationResultArea;
 
     // Schedule action buttons
+
     @FXML
     private Button generateButton;
 
@@ -49,8 +49,12 @@ public class ScheduleController {
     private Button clearScheduleButton;
 
     // Shared application state
+
     private final ApplicationState applicationState =
             ApplicationState.getInstance();
+
+    private final DataRepository dataRepository =
+            applicationState.getDataRepository();
 
     private final DialogManager dialogManager =
             new DialogManager();
@@ -63,42 +67,60 @@ public class ScheduleController {
         updateGenerationStatus();
     }
 
-    private boolean isValidCsvFile(File file) {
+    // Input readiness management
 
-        return file != null
-                && file.isFile()
-                && file.canRead()
-                && file.getName()
-                .toLowerCase(Locale.ROOT)
-                .endsWith(".csv");
+    private boolean hasCourseData() {
+
+        return !dataRepository.getCourses().isEmpty()
+                && dataRepository.getCourses()
+                .stream()
+                .anyMatch(course ->
+                        course.getStudentCount() > 0
+                );
     }
 
-    private String getFileStatus(File file) {
+    private boolean hasClassroomData() {
 
-        if (file == null) {
-            return "Not selected";
-        }
+        return !dataRepository.getClassrooms().isEmpty();
+    }
 
-        if (!isValidCsvFile(file)) {
-            return "File unavailable";
-        }
+    private boolean hasRequiredInputs() {
 
-        return "Selected - Not imported";
+        return dataRepository.hasRequiredData()
+                && applicationState.hasConfiguration();
     }
 
     private void updateInputReadiness() {
 
-        courseDataStatusLabel.setText(
-                getFileStatus(
-                        applicationState.getCourseFile()
-                )
-        );
+        if (hasCourseData()) {
 
-        classroomDataStatusLabel.setText(
-                getFileStatus(
-                        applicationState.getClassroomFile()
-                )
-        );
+            courseDataStatusLabel.setText(
+                    "Ready - "
+                            + dataRepository.getCourses().size()
+                            + " courses"
+            );
+
+        } else {
+
+            courseDataStatusLabel.setText(
+                    "Not imported"
+            );
+        }
+
+        if (hasClassroomData()) {
+
+            classroomDataStatusLabel.setText(
+                    "Ready - "
+                            + dataRepository.getClassrooms().size()
+                            + " classrooms"
+            );
+
+        } else {
+
+            classroomDataStatusLabel.setText(
+                    "Not imported"
+            );
+        }
 
         configurationStatusLabel.setText(
                 applicationState.hasConfiguration()
@@ -107,12 +129,19 @@ public class ScheduleController {
         );
     }
 
+    // Schedule generation management
+
     public boolean canGenerateSchedule() {
 
-        // Actual scheduling requires successfully imported
-        // data and an available scheduling service.
-        // These dependencies are pending backend integration.
+        // Scheduling service integration is pending.
+        return hasRequiredInputs()
+                && isSchedulingServiceAvailable();
+    }
 
+    private boolean isSchedulingServiceAvailable() {
+
+        // Will be updated when the scheduling
+        // module is ready for integration.
         return false;
     }
 
@@ -136,9 +165,11 @@ public class ScheduleController {
 
     public void displayGeneratedSchedule() {
 
-        // Pending scheduling result integration.
+        // Pending schedule display integration.
         showGenerationUnavailable();
     }
+
+    // Generation error handling
 
     public void handleGenerationFailure() {
 
@@ -167,24 +198,58 @@ public class ScheduleController {
 
     private void showGenerationUnavailable() {
 
-        dialogManager.showWarning(
-                "Scheduling Unavailable",
-                "Schedule generation requires imported data "
-                        + "and the scheduling module."
-        );
+        if (!dataRepository.hasRequiredData()) {
+
+            dialogManager.showWarning(
+                    "Missing Input Data",
+                    "Please import the required course "
+                            + "registration and classroom data."
+            );
+
+        } else if (!applicationState.hasConfiguration()) {
+
+            dialogManager.showWarning(
+                    "Missing Configuration",
+                    "Please complete and save "
+                            + "the exam configuration."
+            );
+
+        } else {
+
+            dialogManager.showWarning(
+                    "Scheduling Unavailable",
+                    "The scheduling module is not "
+                            + "available yet."
+            );
+        }
     }
+
+    // Schedule clearing
 
     @FXML
     public void clearSchedule() {
 
-        // Currently clears the GUI display only.
-        // Shared schedule results will be cleared
-        // after backend integration.
+        if (!dataRepository.hasSchedule()) {
+            return;
+        }
 
-        resetGenerationDisplay();
+        boolean confirmed =
+                dialogManager.showConfirmation(
+                        "Clear Schedule",
+                        "Remove the generated exam schedule?"
+                );
 
-        updateGenerationStatus();
+        if (confirmed) {
+
+            dataRepository.invalidateSchedule();
+
+            resetGenerationDisplay();
+
+            updateGenerationStatus();
+        }
     }
+
+    // Progress management
 
     private void resetGenerationDisplay() {
 
@@ -207,49 +272,70 @@ public class ScheduleController {
         );
     }
 
+    // Button state management
+
     private void updateActionButtons() {
+
+        boolean scheduleAvailable =
+                dataRepository.hasSchedule();
 
         generateButton.setDisable(
                 !canGenerateSchedule()
+                        || scheduleAvailable
         );
 
-        // These actions require an existing schedule.
-        regenerateButton.setDisable(true);
-        clearScheduleButton.setDisable(true);
+        regenerateButton.setDisable(
+                !canGenerateSchedule()
+                        || !scheduleAvailable
+        );
+
+        clearScheduleButton.setDisable(
+                !scheduleAvailable
+        );
     }
+
+    // Generation status management
 
     public void updateGenerationStatus() {
 
         updateInputReadiness();
 
-        boolean courseFileReady = isValidCsvFile(
-                applicationState.getCourseFile()
-        );
-
-        boolean classroomFileReady = isValidCsvFile(
-                applicationState.getClassroomFile()
-        );
-
-        boolean configurationReady =
-                applicationState.hasConfiguration();
-
-        if (!courseFileReady || !classroomFileReady) {
+        if (!dataRepository.hasRequiredData()) {
 
             generationStatusLabel.setText(
-                    "Waiting for required CSV files."
+                    "Waiting for required data import."
             );
 
-        } else if (!configurationReady) {
+        } else if (!applicationState.hasConfiguration()) {
 
             generationStatusLabel.setText(
                     "Waiting for exam configuration."
             );
 
+        } else if (dataRepository.hasSchedule()) {
+
+            generationStatusLabel.setText(
+                    "An exam schedule is available."
+            );
+
+            generationResultArea.setText(
+                    "Scheduled exams: "
+                            + dataRepository.getSchedule().size()
+            );
+
+            updateProgress(1);
+
+        } else if (!isSchedulingServiceAvailable()) {
+
+            generationStatusLabel.setText(
+                    "All required inputs are ready. "
+                            + "Waiting for scheduling integration."
+            );
+
         } else {
 
             generationStatusLabel.setText(
-                    "CSV files selected and configuration saved. "
-                            + "Waiting for data import and scheduling integration."
+                    "Ready to generate the exam schedule."
             );
         }
 

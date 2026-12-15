@@ -26,6 +26,8 @@ public final class ApplicationState {
     // Selected CSV files
     private File courseFile;
     private File classroomFile;
+    private File courseListFile;
+    private File studentListFile;
 
     // Prevent external instance creation
     private ApplicationState() {
@@ -107,6 +109,21 @@ public final class ApplicationState {
     }
 
     // File selection management
+    public void setCourseListFile(File courseListFile) {
+        this.courseListFile = courseListFile;
+    }
+
+    public File getCourseListFile() {
+        return courseListFile;
+    }
+
+    public void setStudentListFile(File studentListFile) {
+        this.studentListFile = studentListFile;
+    }
+
+    public File getStudentListFile() {
+        return studentListFile;
+    }
 
     public void setCourseFile(File courseFile) {
         this.courseFile = courseFile;
@@ -123,10 +140,11 @@ public final class ApplicationState {
     public File getClassroomFile() {
         return classroomFile;
     }
-
     public void clearFileSelection() {
 
         courseFile = null;
         classroomFile = null;
+        courseListFile = null;
+        studentListFile = null;
     }
 }

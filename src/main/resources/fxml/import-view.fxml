@@ -12,15 +12,20 @@
 
         <VBox spacing="20" styleClass="page">
 
-            <!-- Page header -->
             <Label text="Import Data"
                    styleClass="page-title"/>
 
-            <Label text="Select the required CSV files before generating an exam schedule."
+            <Label text="Select and import the CSV files required for exam scheduling."
                    wrapText="true"
                    styleClass="description"/>
 
+            <!-- Required input files -->
+
+            <Label text="Required Input Files"
+                   styleClass="section-title"/>
+
             <!-- Course registration file -->
+
             <VBox spacing="12" styleClass="content-card">
 
                 <Label text="Course Registrations"
@@ -36,26 +41,13 @@
                        wrapText="true"
                        styleClass="file-label"/>
 
-                <HBox spacing="10">
-
-                    <Button text="Browse CSV"
-                            onAction="#selectCourseFile"/>
-
-                    <Button fx:id="importCourseButton"
-                            text="Import"
-                            onAction="#importCourseFile"
-                            disable="true"/>
-
-                    <Button fx:id="reimportCourseButton"
-                            text="Reimport"
-                            onAction="#reimportCourseFile"
-                            disable="true"/>
-
-                </HBox>
+                <Button text="Browse CSV"
+                        onAction="#selectCourseFile"/>
 
             </VBox>
 
             <!-- Classroom capacity file -->
+
             <VBox spacing="12" styleClass="content-card">
 
                 <Label text="Classroom Capacities"
@@ -71,33 +63,106 @@
                        wrapText="true"
                        styleClass="file-label"/>
 
+                <Button text="Browse CSV"
+                        onAction="#selectClassroomFile"/>
+
+            </VBox>
+
+            <!-- Optional input files -->
+
+            <Label text="Optional Input Files"
+                   styleClass="section-title"/>
+
+            <!-- Course list file -->
+
+            <VBox spacing="12" styleClass="content-card">
+
+                <Label text="Course List"
+                       styleClass="section-title"/>
+
+                <Label text="Optional CSV file containing course codes and exam durations."
+                       wrapText="true"
+                       styleClass="description"/>
+
+                <Label fx:id="courseListFileLabel"
+                       text="No file selected"
+                       maxWidth="Infinity"
+                       wrapText="true"
+                       styleClass="file-label"/>
+
                 <HBox spacing="10">
 
                     <Button text="Browse CSV"
-                            onAction="#selectClassroomFile"/>
+                            onAction="#selectCourseListFile"/>
 
-                    <Button fx:id="importClassroomButton"
-                            text="Import"
-                            onAction="#importClassroomFile"
-                            disable="true"/>
+                    <Button text="Remove"
+                            onAction="#clearCourseListSelection"/>
 
-                    <Button fx:id="reimportClassroomButton"
-                            text="Reimport"
-                            onAction="#reimportClassroomFile"
-                            disable="true"/>
+                </HBox>
+
+            </VBox>
+
+            <!-- Student list file -->
+
+            <VBox spacing="12" styleClass="content-card">
+
+                <Label text="Student List"
+                       styleClass="section-title"/>
+
+                <Label text="Optional CSV file containing student IDs for enrollment validation."
+                       wrapText="true"
+                       styleClass="description"/>
+
+                <Label fx:id="studentListFileLabel"
+                       text="No file selected"
+                       maxWidth="Infinity"
+                       wrapText="true"
+                       styleClass="file-label"/>
+
+                <HBox spacing="10">
+
+                    <Button text="Browse CSV"
+                            onAction="#selectStudentListFile"/>
+
+                    <Button text="Remove"
+                            onAction="#clearStudentListSelection"/>
 
                 </HBox>
 
             </VBox>
 
             <!-- Import status -->
-            <Label fx:id="importStatusLabel"
-                   text="Waiting for input files."
-                   wrapText="true"
-                   styleClass="description"/>
+
+            <VBox spacing="10" styleClass="content-card">
+
+                <Label text="Import Status"
+                       styleClass="section-title"/>
+
+                <Label fx:id="importStatusLabel"
+                       text="Waiting for required input files."
+                       wrapText="true"
+                       styleClass="description"/>
+
+                <Label fx:id="importedDataSummaryLabel"
+                       text="No data imported."
+                       wrapText="true"
+                       styleClass="description"/>
+
+            </VBox>
 
             <!-- Data management actions -->
-            <HBox spacing="10">
+
+            <FlowPane hgap="10" vgap="10">
+
+                <Button fx:id="importDataButton"
+                        text="Import Data"
+                        onAction="#importData"
+                        disable="true"/>
+
+                <Button fx:id="reimportDataButton"
+                        text="Reimport Data"
+                        onAction="#reimportData"
+                        disable="true"/>
 
                 <Button text="Clear Selection"
                         onAction="#clearFileSelection"/>
@@ -107,7 +172,7 @@
                         onAction="#clearImportedData"
                         disable="true"/>
 
-            </HBox>
+            </FlowPane>
 
         </VBox>
 
