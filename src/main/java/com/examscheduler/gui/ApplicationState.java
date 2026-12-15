@@ -1,8 +1,8 @@
-
 package com.examscheduler.gui;
 
 import com.examscheduler.scheduling.SchedulingConfig;
 
+import java.io.File;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Objects;
@@ -18,6 +18,10 @@ public final class ApplicationState {
     private LocalDate startDate;
     private LocalTime dailyStartTime;
 
+    // Selected CSV files
+    private File courseFile;
+    private File classroomFile;
+
     // Prevent external instance creation
     private ApplicationState() {
     }
@@ -25,6 +29,8 @@ public final class ApplicationState {
     public static ApplicationState getInstance() {
         return INSTANCE;
     }
+
+    // Configuration management
 
     public void saveConfiguration(
             SchedulingConfig schedulingConfig,
@@ -64,5 +70,29 @@ public final class ApplicationState {
         schedulingConfig = null;
         startDate = null;
         dailyStartTime = null;
+    }
+
+    // File selection management
+
+    public void setCourseFile(File courseFile) {
+        this.courseFile = courseFile;
+    }
+
+    public File getCourseFile() {
+        return courseFile;
+    }
+
+    public void setClassroomFile(File classroomFile) {
+        this.classroomFile = classroomFile;
+    }
+
+    public File getClassroomFile() {
+        return classroomFile;
+    }
+
+    public void clearFileSelection() {
+
+        courseFile = null;
+        classroomFile = null;
     }
 }
