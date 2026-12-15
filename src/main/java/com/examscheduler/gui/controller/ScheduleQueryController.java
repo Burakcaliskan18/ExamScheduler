@@ -1,31 +1,457 @@
 package com.examscheduler.gui.controller;
 
+import com.examscheduler.data.DataRepository;
+import com.examscheduler.gui.ApplicationState;
+import com.examscheduler.gui.DialogManager;
+
+import javafx.fxml.FXML;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+
 public class ScheduleQueryController {
 
+    // Filter components
+
+    @FXML
+    private ComboBox<String> filterTypeComboBox;
+
+    @FXML
+    private TextField searchField;
+
+    // Query action buttons
+
+    @FXML
+    private Button searchButton;
+
+    @FXML
+    private Button showAllButton;
+
+    @FXML
+    private Button resetFiltersButton;
+
+    @FXML
+    private Button refreshButton;
+
+    @FXML
+    private Button clearResultsButton;
+
+    // Schedule display components
+
+    @FXML
+    private TableView<?> scheduleTable;
+
+    @FXML
+    private Label resultCountLabel;
+
+    @FXML
+    private Label queryStatusLabel;
+
+    // Shared application state
+
+    private final ApplicationState applicationState =
+            ApplicationState.getInstance();
+
+    private final DataRepository dataRepository =
+            applicationState.getDataRepository();
+
+    private final DialogManager dialogManager =
+            new DialogManager();
+
+    @FXML
     public void initialize() {
+
+        initializeFilters();
+
+        initializeActions();
+
+        clearSearchResults();
+
+        updateActionButtons();
     }
 
+    // Filter management
+
+    private void initializeFilters() {
+
+        filterTypeComboBox.getItems().setAll(
+                "Student",
+                "Course",
+                "Classroom",
+                "Day"
+        );
+
+        filterTypeComboBox.setDisable(false);
+
+        filterTypeComboBox.setOnAction(
+                event -> updateSearchField()
+        );
+
+        searchField.textProperty().addListener(
+                (observable, oldValue, newValue) ->
+                        updateActionButtons()
+        );
+
+        updateSearchField();
+    }
+
+    private void initializeActions() {
+
+        searchButton.setOnAction(
+                event -> searchSchedule()
+        );
+
+        searchField.setOnAction(event -> {
+
+            if (!searchButton.isDisabled()) {
+
+                searchSchedule();
+            }
+        });
+
+        resetFiltersButton.setDisable(false);
+    }
+
+    private void updateSearchField() {
+
+        String filterType =
+                filterTypeComboBox.getValue();
+
+        searchField.clear();
+
+        if (filterType == null) {
+
+            searchField.setDisable(true);
+
+            searchField.setPromptText(
+                    "Select a filter type first"
+            );
+
+        } else {
+
+            searchField.setDisable(false);
+
+            switch (filterType) {
+
+                case "Student":
+                    searchField.setPromptText(
+                            "Enter student ID"
+                    );
+                    break;
+
+                case "Course":
+                    searchField.setPromptText(
+                            "Enter course code"
+                    );
+                    break;
+
+                case "Classroom":
+                    searchField.setPromptText(
+                            "Enter classroom ID"
+                    );
+                    break;
+
+                case "Day":
+                    searchField.setPromptText(
+                            "Enter exam day number"
+                    );
+                    break;
+
+                default:
+                    searchField.setPromptText(
+                            "Enter search value"
+                    );
+            }
+        }
+
+        updateActionButtons();
+    }
+
+    // Schedule availability
+
+    private boolean hasGeneratedSchedule() {
+
+        return dataRepository.hasSchedule();
+    }
+
+    private boolean isQueryServiceAvailable() {
+
+        // Pending ScheduleQueryService
+        // and table display integration.
+        return false;
+    }
+
+    private boolean canQuerySchedule() {
+
+        return hasGeneratedSchedule()
+                && isQueryServiceAvailable();
+    }
+
+    // Button state management
+
+    private void updateActionButtons() {
+
+        boolean queryAvailable =
+                canQuerySchedule();
+
+        boolean validSearchInput =
+                filterTypeComboBox.getValue() != null
+                        && !searchField.getText()
+                        .trim().isEmpty();
+
+        searchButton.setDisable(
+                !queryAvailable || !validSearchInput
+        );
+
+        showAllButton.setDisable(
+                !queryAvailable
+        );
+
+        refreshButton.setDisable(
+                !queryAvailable
+        );
+
+        clearResultsButton.setDisable(
+                scheduleTable.getItems().isEmpty()
+        );
+    }
+
+    // Search management
+
+    @FXML
+    public void searchSchedule() {
+
+        if (!canQuerySchedule()) {
+
+            showQueryUnavailable();
+
+            return;
+        }
+
+        String filterType =
+                filterTypeComboBox.getValue();
+
+        String searchValue =
+                searchField.getText().trim();
+
+        if (filterType == null
+                || searchValue.isEmpty()) {
+
+            dialogManager.showWarning(
+                    "Missing Search Input",
+                    "Please select a filter type "
+                            + "and enter a search value."
+            );
+
+            return;
+        }
+
+        switch (filterType) {
+
+            case "Student":
+                displayStudentSchedule(searchValue);
+                break;
+
+            case "Course":
+                displayCourseSchedule(searchValue);
+                break;
+
+            case "Classroom":
+                displayClassroomSchedule(searchValue);
+                break;
+
+            case "Day":
+                searchByDay(searchValue);
+                break;
+
+            default:
+                dialogManager.showWarning(
+                        "Invalid Filter",
+                        "Please select a valid filter type."
+                );
+        }
+    }
+
+    // Day input validation
+
+    private void searchByDay(String searchValue) {
+
+        try {
+
+            int day = Integer.parseInt(searchValue);
+
+            if (day <= 0) {
+
+                dialogManager.showWarning(
+                        "Invalid Day",
+                        "Please enter a positive exam day number."
+                );
+
+                return;
+            }
+
+            if (applicationState.hasConfiguration()) {
+
+                int numberOfDays =
+                        applicationState
+                                .getSchedulingConfig()
+                                .getNumberOfDays();
+
+                if (day > numberOfDays) {
+
+                    dialogManager.showWarning(
+                            "Invalid Day",
+                            "Please enter a day between 1 and "
+                                    + numberOfDays + "."
+                    );
+
+                    return;
+                }
+            }
+
+            displayDaySchedule(day);
+
+        } catch (NumberFormatException e) {
+
+            dialogManager.showError(
+                    "Invalid Day",
+                    "The exam day must be a valid whole number."
+            );
+        }
+    }
+
+    // Schedule query operations
+
+    @FXML
     public void displayFullSchedule() {
+
+        // Pending full schedule display integration.
+        showQueryUnavailable();
     }
 
     public void displayStudentSchedule(String studentId) {
+
+        // Pending student query integration.
+        showQueryUnavailable();
     }
 
     public void displayCourseSchedule(String courseCode) {
+
+        // Pending course query integration.
+        showQueryUnavailable();
     }
 
     public void displayClassroomSchedule(String classroomId) {
+
+        // Pending classroom query integration.
+        showQueryUnavailable();
     }
 
     public void displayDaySchedule(int day) {
+
+        // Pending day query integration.
+        showQueryUnavailable();
     }
 
+    @FXML
     public void refreshScheduleView() {
+
+        // Pending schedule display integration.
+        showQueryUnavailable();
     }
 
+    // Result management
+
+    @FXML
     public void clearSearchResults() {
+
+        scheduleTable.getItems().clear();
+
+        updateResultCount();
+
+        updateQueryStatus();
+
+        updateActionButtons();
     }
 
+    @FXML
     public void resetFilters() {
+
+        filterTypeComboBox
+                .getSelectionModel()
+                .clearSelection();
+
+        searchField.clear();
+
+        updateSearchField();
+
+        if (canQuerySchedule()) {
+
+            displayFullSchedule();
+
+        } else {
+
+            clearSearchResults();
+        }
+    }
+
+    private void updateResultCount() {
+
+        int count = scheduleTable.getItems().size();
+
+        resultCountLabel.setText(
+                count + (count == 1
+                        ? " result"
+                        : " results")
+        );
+    }
+
+    // Query status management
+
+    private void updateQueryStatus() {
+
+        if (!hasGeneratedSchedule()) {
+
+            queryStatusLabel.setText(
+                    "No schedule has been generated yet."
+            );
+
+        } else if (!isQueryServiceAvailable()) {
+
+            queryStatusLabel.setText(
+                    "Schedule available. "
+                            + "Waiting for query integration."
+            );
+
+        } else {
+
+            queryStatusLabel.setText(
+                    "Select a filter or view the full schedule."
+            );
+        }
+    }
+
+    private void showQueryUnavailable() {
+
+        updateQueryStatus();
+
+        if (!hasGeneratedSchedule()) {
+
+            dialogManager.showWarning(
+                    "Schedule Unavailable",
+                    "Please generate an exam schedule "
+                            + "before viewing or filtering results."
+            );
+
+        } else {
+
+            dialogManager.showWarning(
+                    "Query Unavailable",
+                    "The schedule query module "
+                            + "is not available yet."
+            );
+        }
     }
 }
