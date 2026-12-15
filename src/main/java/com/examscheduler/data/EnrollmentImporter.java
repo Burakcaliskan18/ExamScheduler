@@ -18,14 +18,28 @@ public class EnrollmentImporter implements Importer<Course> {
     private final DataValidator validator;
     private final List<Course> courses;
     private final Map<String, Student> knownStudents;
+    private final boolean createCourses;
+    private final int defaultDurationMinutes;
+    private final List<String> createdCourseCodes = new ArrayList<>();
 
     public EnrollmentImporter(DataValidator validator, List<Course> courses) {
         this(validator, courses, null);
     }
 
     public EnrollmentImporter(DataValidator validator, List<Course> courses, List<Student> students) {
+        this(validator, courses, students, CourseImporter.DEFAULT_EXAM_DURATION_MINUTES);
+    }
+
+    public EnrollmentImporter(DataValidator validator, List<Course> courses, List<Student> students,
+                              int defaultDurationMinutes) {
+        if (defaultDurationMinutes <= 0) {
+            throw new IllegalArgumentException("Default exam duration must be positive: " + defaultDurationMinutes);
+        }
+
         this.validator = validator == null ? new DataValidator() : validator;
         this.courses = courses == null ? new ArrayList<>() : new ArrayList<>(courses);
+        this.createCourses = this.courses.isEmpty();
+        this.defaultDurationMinutes = defaultDurationMinutes;
         if (students == null || students.isEmpty()) {
             this.knownStudents = null;
         } else {
@@ -46,19 +60,19 @@ public class EnrollmentImporter implements Importer<Course> {
         return importFile(file).getErrors();
     }
 
+    public List<String> getCreatedCourseCodes() {
+        return new ArrayList<>(createdCourseCodes);
+    }
+
     @Override
     public ImportResult<Course> importFile(File file) {
+        createdCourseCodes.clear();
         List<ValidationError> errors = new ArrayList<>(validator.validateFile(file));
         if (!errors.isEmpty()) {
             return ImportResult.failure(errors);
         }
 
         String fileName = file.getName();
-        if (courses.isEmpty()) {
-            errors.add(new ValidationError(fileName, 0, "Import the course file before the attendance file."));
-            return ImportResult.failure(errors);
-        }
-
         List<CsvFileReader.Line> lines;
         try {
             lines = CsvFileReader.readLines(file);
@@ -90,6 +104,10 @@ public class EnrollmentImporter implements Importer<Course> {
         parser.finish();
         if (errors.isEmpty() && parser.registrationCount() == 0) {
             errors.add(new ValidationError(fileName, 0, "The file contains no registrations."));
+        }
+
+        if (!errors.isEmpty()) {
+            createdCourseCodes.clear();
         }
 
         return new ImportResult<>(parser.result(), errors);
@@ -189,8 +207,9 @@ public class EnrollmentImporter implements Importer<Course> {
         }
 
         private void register(String code, List<String> ids, int codeLine, int idsLine) {
-            List<ValidationError> lineErrors = new ArrayList<>(
-                    validator.validateCourseReference(fileName, codeLine, code, courses));
+            List<ValidationError> lineErrors = new ArrayList<>(createCourses
+                    ? validator.validateCourseCode(fileName, codeLine, code)
+                    : validator.validateCourseReference(fileName, codeLine, code, courses));
             Set<String> known = knownStudents == null ? null : knownStudents.keySet();
             lineErrors.addAll(validator.validateStudentIds(fileName, idsLine, code, ids, known));
             if (!lineErrors.isEmpty()) {
@@ -199,6 +218,12 @@ public class EnrollmentImporter implements Importer<Course> {
             }
 
             Course course = copies.get(code.toUpperCase(Locale.ROOT));
+            if (course == null) {
+                course = new Course(code, defaultDurationMinutes);
+                copies.put(code.toUpperCase(Locale.ROOT), course);
+                createdCourseCodes.add(course.getCourseCode());
+            }
+
             for (String id : ids) {
                 String key = id.toUpperCase(Locale.ROOT);
                 String pair = course.getCourseCode().toUpperCase(Locale.ROOT) + "|" + key;

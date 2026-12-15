@@ -69,10 +69,16 @@ public class DataImportService {
     }
 
     public ImportResult<Course> importRegistrations(File file) {
-        ImportResult<Course> result = new EnrollmentImporter(validator, repository.getCourses(), importedStudents())
-                .importFile(file);
+        List<Course> knownCourses = courseFile == null ? new ArrayList<>() : repository.getCourses();
+        EnrollmentImporter importer = new EnrollmentImporter(validator, knownCourses, importedStudents(),
+                defaultExamDurationMinutes);
+        ImportResult<Course> result = importer.importFile(file);
         if (result.isSuccessful()) {
             repository.replaceCourses(result.getItems());
+            if (courseFile == null) {
+                coursesUsingDefaultDuration = importer.getCreatedCourseCodes();
+            }
+
             registrationFile = file;
         }
 
@@ -145,7 +151,7 @@ public class DataImportService {
     }
 
     public boolean isReadyToSchedule() {
-        return isClassroomsLoaded() && isCoursesLoaded() && isRegistrationsLoaded() && repository.hasRequiredData();
+        return isClassroomsLoaded() && isRegistrationsLoaded() && repository.hasRequiredData();
     }
 
     public List<String> getCoursesWithoutStudents() {

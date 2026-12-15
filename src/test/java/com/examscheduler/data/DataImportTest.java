@@ -124,10 +124,35 @@ class DataImportTest {
     }
 
     @Test
-    void registrationsNeedCoursesFirst() throws IOException {
-        ImportResult<Course> r = new EnrollmentImporter(new DataValidator(), List.of())
-                .importFile(write("reg.csv", "SE302;S1\n"));
-        assertTrue(hasError(r, 0, "course file before"));
+    void registrationsCreateCoursesWhenNoCourseFileIsLoaded() throws IOException {
+        EnrollmentImporter importer = new EnrollmentImporter(new DataValidator(), List.of(), null, 75);
+        ImportResult<Course> r = importer.importFile(write("reg.csv", "SE302\n['S1', 'S2']\nCS201;S2\n"));
+        assertTrue(r.isSuccessful(), r.getErrorSummary());
+        assertEquals(2, r.getItems().size());
+        assertEquals(75, r.getItems().get(0).getExamDurationMinutes());
+        assertEquals(List.of("SE302", "CS201"), importer.getCreatedCourseCodes());
+
+        ImportResult<Course> bad = new EnrollmentImporter(new DataValidator(), List.of())
+                .importFile(write("reg2.csv", "SE 302\n['S1']\n"));
+        assertTrue(hasError(bad, 1, "contains spaces"));
+    }
+
+    @Test
+    void classroomAndAttendanceFilesAreEnough() {
+        DataImportService service = new DataImportService();
+        service.setDefaultExamDurationMinutes(120);
+        assertTrue(service.importClassrooms(new File("samples/classrooms.csv")).isSuccessful());
+        ImportResult<Course> r = service.importRegistrations(new File("samples/attendance.csv"));
+        assertTrue(r.isSuccessful(), r.getErrorSummary());
+        DataRepository repo = service.getRepository();
+        assertEquals(20, repo.getCourses().size());
+        assertEquals(120, repo.getCourses().get(0).getExamDurationMinutes());
+        assertEquals(20, service.getCoursesUsingDefaultDuration().size());
+        assertFalse(service.isCoursesLoaded());
+        assertTrue(service.isReadyToSchedule());
+
+        service.setDefaultExamDurationMinutes(60);
+        assertEquals(60, repo.findCourseByCode("CourseCode_05").orElseThrow().getExamDurationMinutes());
     }
 
     @Test

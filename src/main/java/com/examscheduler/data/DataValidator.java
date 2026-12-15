@@ -115,6 +115,12 @@ public class DataValidator {
         return errors;
     }
 
+    public List<ValidationError> validateCourseCode(String fileName, int lineNumber, String courseCode) {
+        List<ValidationError> errors = new ArrayList<>();
+        checkId(fileName, lineNumber, courseCode == null ? "" : courseCode, "Course code", errors);
+        return errors;
+    }
+
     public List<ValidationError> validateStudentIds(String fileName, int lineNumber, String courseCode,
                                                     List<String> ids, Set<String> knownStudentIds) {
         List<ValidationError> errors = new ArrayList<>();
