@@ -2,6 +2,7 @@
 package com.examscheduler.allocation;
 
 import com.examscheduler.model.Classroom;
+import com.examscheduler.model.Student;
 import com.examscheduler.model.Course;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,9 +30,9 @@ class ClassroomAllocatorTest {
 
     @BeforeEach
     void setUp() {
-        classroom1 = new FakeClassroom("C101", 20);
-        classroom2 = new FakeClassroom("C102", 30);
-        classroom3 = new FakeClassroom("C103", 70);
+        classroom1 = new Classroom("C101", 20);
+        classroom2 = new Classroom("C102", 30);
+        classroom3 = new Classroom("C103", 70);
 
         List<Classroom> classrooms = List.of(
                 classroom1, classroom2, classroom3
@@ -39,6 +40,24 @@ class ClassroomAllocatorTest {
 
         occupancy = new ClassroomOccupancy(classrooms, 3, 5);
         allocator = new ClassroomAllocator(classrooms, occupancy);
+    }
+    /**
+     * Creates a course with the specified number of students.
+     *
+     * @param courseCode the course code
+     * @param studentCount the number of registered students
+     * @return the course with its registered students
+     */
+    private Course createCourse(String courseCode, int studentCount) {
+
+        Course course = new Course(courseCode, 60);
+
+        for (int i = 1; i <= studentCount; i++) {
+            course.addStudent(
+                    new Student(String.format("STD%03d", i)));
+        }
+
+        return course;
     }
 
     // Classroom availability tests
@@ -80,8 +99,7 @@ class ClassroomAllocatorTest {
 
     @Test
     void smallestSuitableClassroomIsSelected() {
-        Course course = new FakeCourse("CE101", 15);
-
+        Course course = createCourse("CE101", 15);
         Optional<List<Classroom>> result =
                 allocator.allocateClassrooms(course, 1, 1, 1);
 
@@ -92,7 +110,7 @@ class ClassroomAllocatorTest {
 
     @Test
     void multipleClassroomsAreSelectedWhenRequired() {
-        Course course = new FakeCourse("CE101", 100);
+        Course course = createCourse("CE101", 100);
 
         Optional<List<Classroom>> result =
                 allocator.allocateClassrooms(course, 1, 1, 1);
@@ -105,7 +123,7 @@ class ClassroomAllocatorTest {
 
     @Test
     void insufficientCapacityReturnsEmptyOptional() {
-        Course course = new FakeCourse("CE101", 130);
+        Course course = createCourse("CE101", 130);
 
         Optional<List<Classroom>> result =
                 allocator.allocateClassrooms(course, 1, 1, 1);
@@ -115,7 +133,7 @@ class ClassroomAllocatorTest {
 
     @Test
     void allocationDoesNotReserveClassrooms() {
-        Course course = new FakeCourse("CE101", 100);
+        Course course = createCourse("CE101", 100);
 
         allocator.allocateClassrooms(course, 1, 1, 2);
 
@@ -128,7 +146,7 @@ class ClassroomAllocatorTest {
 
     @Test
     void allNecessaryCombinationsAreGenerated() {
-        Course course = new FakeCourse("CE101", 45);
+        Course course = createCourse("CE101", 45);
 
         List<List<Classroom>> combinations =
                 allocator.findFeasibleCombinations(course, 1, 1, 1);
@@ -149,7 +167,7 @@ class ClassroomAllocatorTest {
 
     @Test
     void redundantClassroomsAreExcludedFromCombinations() {
-        Course course = new FakeCourse("CE101", 15);
+        Course course = createCourse("CE101", 15);
 
         List<List<Classroom>> combinations =
                 allocator.findFeasibleCombinations(course, 1, 1, 1);
@@ -163,7 +181,7 @@ class ClassroomAllocatorTest {
 
     @Test
     void unavailableClassroomsAreExcludedFromCombinations() {
-        Course course = new FakeCourse("CE101", 45);
+        Course course = createCourse("CE101", 45);
 
         occupancy.reserve("C103", 1, 1, 1);
 
@@ -179,7 +197,7 @@ class ClassroomAllocatorTest {
 
     @Test
     void insufficientCapacityReturnsEmptyCombinationList() {
-        Course course = new FakeCourse("CE101", 130);
+        Course course = createCourse("CE101", 130);
 
         List<List<Classroom>> combinations =
                 allocator.findFeasibleCombinations(course, 1, 1, 1);
@@ -189,7 +207,7 @@ class ClassroomAllocatorTest {
 
     @Test
     void combinationSearchDoesNotReserveClassrooms() {
-        Course course = new FakeCourse("CE101", 45);
+        Course course = createCourse("CE101", 45);
 
         allocator.findFeasibleCombinations(course, 1, 1, 2);
 
@@ -200,8 +218,8 @@ class ClassroomAllocatorTest {
 
     @Test
     void alternativeCombinationAllowsBothExamsToFit() {
-        Course courseA = new FakeCourse("CE101", 15);
-        Course courseB = new FakeCourse("CE102", 100);
+        Course courseA = createCourse("CE101", 15);
+        Course courseB = createCourse("CE102", 100);
 
         // An unsuitable classroom choice blocks the second exam.
         allocator.reserveClassrooms(List.of(classroom3), 1, 1, 1);
