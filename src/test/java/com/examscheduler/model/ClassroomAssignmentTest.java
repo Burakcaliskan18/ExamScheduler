@@ -28,8 +28,8 @@ public class ClassroomAssignmentTest {
     void setUp() {
         classroom = new Classroom("C101", 40);
 
-        student1 = new FakeStudent("STD001");
-        student2 = new FakeStudent("STD002");
+        student1 = new Student("STD001");
+        student2 = new Student("STD002");
 
         students = new ArrayList<>();
         students.add(student1);
@@ -85,7 +85,7 @@ public class ClassroomAssignmentTest {
 
     @Test
     void addingToOriginalListDoesNotChangeAssignment() {
-        students.add(new FakeStudent("STD003"));
+        students.add(new Student("STD003"));
 
         assertEquals(2, assignment.getStudentCount());
         assertFalse(assignment.containsStudent("STD003"));
@@ -103,7 +103,7 @@ public class ClassroomAssignmentTest {
     void returnedStudentListCannotBeModified() {
         assertThrows(UnsupportedOperationException.class,
                 () -> assignment.getStudents().add(
-                        new FakeStudent("STD003")));
+                        new Student("STD003")));
 
         assertThrows(UnsupportedOperationException.class,
                 () -> assignment.getStudents().remove(0));
