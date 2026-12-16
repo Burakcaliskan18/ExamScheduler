@@ -4,6 +4,7 @@ import com.examscheduler.data.DataRepository;
 import com.examscheduler.gui.ApplicationState;
 import com.examscheduler.gui.DialogManager;
 import com.examscheduler.gui.model.ScheduleTableRow;
+import com.examscheduler.query.ScheduleQueryService;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -27,6 +28,7 @@ import com.examscheduler.scheduling.SchedulingConfig;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+
 
 
 public class ScheduleQueryController {
@@ -385,6 +387,13 @@ public class ScheduleQueryController {
         return dataRepository.hasSchedule();
     }
 
+    private ScheduleQueryService createQueryService() {
+
+        return new ScheduleQueryService(
+                dataRepository.getSchedule()
+        );
+    }
+
     private boolean isQueryServiceAvailable() {
 
         // Pending ScheduleQueryService
@@ -395,6 +404,7 @@ public class ScheduleQueryController {
     private boolean canQuerySchedule() {
 
         return hasGeneratedSchedule()
+                && applicationState.hasConfiguration()
                 && isQueryServiceAvailable();
     }
 
