@@ -116,10 +116,18 @@ public class ScheduleQueryController {
 
         initializeActions();
 
-        clearSearchResults();
+        if (canQuerySchedule()) {
+
+            displayFullSchedule();
+
+        } else {
+
+            clearSearchResults();
+        }
 
         updateActionButtons();
     }
+
 
     // Table initialization
 
@@ -399,18 +407,10 @@ public class ScheduleQueryController {
         );
     }
 
-    private boolean isQueryServiceAvailable() {
-
-        // Pending ScheduleQueryService
-        // and table display integration.
-        return false;
-    }
-
     private boolean canQuerySchedule() {
 
         return hasGeneratedSchedule()
-                && applicationState.hasConfiguration()
-                && isQueryServiceAvailable();
+                && applicationState.hasConfiguration();
     }
 
     // Button state management
@@ -547,14 +547,32 @@ public class ScheduleQueryController {
     }
 
     // Schedule query operations
-
     @FXML
     public void displayFullSchedule() {
 
-        // Pending full schedule display integration.
-        showQueryUnavailable();
-    }
+        if (!canQuerySchedule()) {
 
+            showQueryUnavailable();
+
+            return;
+        }
+
+        filterTypeComboBox
+                .getSelectionModel()
+                .clearSelection();
+
+        updateSearchField();
+
+        List<ScheduleTableRow> rows =
+                convertExamsToRows(
+                        dataRepository.getSchedule()
+                );
+
+        displayScheduleRows(
+                rows,
+                "Showing the full exam schedule."
+        );
+    }
 
     public void displayStudentSchedule(String studentId) {
 
@@ -748,12 +766,34 @@ public class ScheduleQueryController {
     @FXML
     public void refreshScheduleView() {
 
-        // Pending schedule display integration.
-        showQueryUnavailable();
+        if (!canQuerySchedule()) {
+
+            clearSearchResults();
+
+            showQueryUnavailable();
+
+            return;
+        }
+
+        String filterType =
+                filterTypeComboBox.getValue();
+
+        String searchValue =
+                searchField.getText().trim();
+
+        if (filterType != null
+                && !searchValue.isEmpty()) {
+
+            searchSchedule();
+
+        } else {
+
+            displayFullSchedule();
+        }
     }
 
-    // Result management
 
+    // Result management
     @FXML
     public void clearSearchResults() {
 
@@ -761,7 +801,17 @@ public class ScheduleQueryController {
 
         updateResultCount();
 
-        updateQueryStatus();
+        if (canQuerySchedule()) {
+
+            queryStatusLabel.setText(
+                    "Results cleared. "
+                            + "Select a filter or view the full schedule."
+            );
+
+        } else {
+
+            updateQueryStatus();
+        }
 
         updateActionButtons();
     }
@@ -769,19 +819,17 @@ public class ScheduleQueryController {
     @FXML
     public void resetFilters() {
 
-        filterTypeComboBox
-                .getSelectionModel()
-                .clearSelection();
-
-        searchField.clear();
-
-        updateSearchField();
-
         if (canQuerySchedule()) {
 
             displayFullSchedule();
 
         } else {
+
+            filterTypeComboBox
+                    .getSelectionModel()
+                    .clearSelection();
+
+            updateSearchField();
 
             clearSearchResults();
         }
@@ -799,7 +847,6 @@ public class ScheduleQueryController {
     }
 
     // Query status management
-
     private void updateQueryStatus() {
 
         if (!hasGeneratedSchedule()) {
@@ -808,11 +855,10 @@ public class ScheduleQueryController {
                     "No schedule has been generated yet."
             );
 
-        } else if (!isQueryServiceAvailable()) {
+        } else if (!applicationState.hasConfiguration()) {
 
             queryStatusLabel.setText(
-                    "Schedule available. "
-                            + "Waiting for query integration."
+                    "Exam configuration is not available."
             );
 
         } else {
@@ -823,9 +869,12 @@ public class ScheduleQueryController {
         }
     }
 
+
     private void showQueryUnavailable() {
 
         updateQueryStatus();
+
+        updateActionButtons();
 
         if (!hasGeneratedSchedule()) {
 
@@ -835,13 +884,14 @@ public class ScheduleQueryController {
                             + "before viewing or filtering results."
             );
 
-        } else {
+        } else if (!applicationState.hasConfiguration()) {
 
             dialogManager.showWarning(
-                    "Query Unavailable",
-                    "The schedule query module "
-                            + "is not available yet."
+                    "Configuration Unavailable",
+                    "Please configure the exam period "
+                            + "before viewing the schedule."
             );
         }
     }
+
 }
