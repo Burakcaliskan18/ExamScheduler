@@ -3,6 +3,7 @@ package com.examscheduler.gui.controller;
 import com.examscheduler.data.DataRepository;
 import com.examscheduler.gui.ApplicationState;
 import com.examscheduler.gui.DialogManager;
+import com.examscheduler.gui.model.ScheduleTableRow;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -10,6 +11,15 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+
+import javafx.beans.property.ReadOnlyIntegerWrapper;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.scene.control.TableColumn;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+
 
 public class ScheduleQueryController {
 
@@ -41,7 +51,29 @@ public class ScheduleQueryController {
     // Schedule display components
 
     @FXML
-    private TableView<?> scheduleTable;
+    private TableView<ScheduleTableRow> scheduleTable;
+
+    @FXML
+    private TableColumn<ScheduleTableRow, Number> dayColumn;
+
+    @FXML
+    private TableColumn<ScheduleTableRow, LocalDate> dateColumn;
+
+    @FXML
+    private TableColumn<ScheduleTableRow, LocalTime> startTimeColumn;
+
+    @FXML
+    private TableColumn<ScheduleTableRow, LocalTime> endTimeColumn;
+
+    @FXML
+    private TableColumn<ScheduleTableRow, String> courseColumn;
+
+    @FXML
+    private TableColumn<ScheduleTableRow, String> classroomColumn;
+
+    @FXML
+    private TableColumn<ScheduleTableRow, Number> studentCountColumn;
+
 
     @FXML
     private Label resultCountLabel;
@@ -63,6 +95,8 @@ public class ScheduleQueryController {
     @FXML
     public void initialize() {
 
+        initializeTable();
+
         initializeFilters();
 
         initializeActions();
@@ -71,6 +105,56 @@ public class ScheduleQueryController {
 
         updateActionButtons();
     }
+
+    // Table initialization
+
+    private void initializeTable() {
+
+        dayColumn.setCellValueFactory(
+                cellData -> new ReadOnlyIntegerWrapper(
+                        cellData.getValue().getDay()
+                )
+        );
+
+        dateColumn.setCellValueFactory(
+                cellData -> new ReadOnlyObjectWrapper<>(
+                        cellData.getValue().getDate()
+                )
+        );
+
+        startTimeColumn.setCellValueFactory(
+                cellData -> new ReadOnlyObjectWrapper<>(
+                        cellData.getValue().getStartTime()
+                )
+        );
+
+        endTimeColumn.setCellValueFactory(
+                cellData -> new ReadOnlyObjectWrapper<>(
+                        cellData.getValue().getEndTime()
+                )
+        );
+
+        courseColumn.setCellValueFactory(
+                cellData -> new ReadOnlyStringWrapper(
+                        cellData.getValue().getCourseCode()
+                )
+        );
+
+        classroomColumn.setCellValueFactory(
+                cellData -> new ReadOnlyStringWrapper(
+                        cellData.getValue().getClassroomId()
+                )
+        );
+
+        studentCountColumn.setCellValueFactory(
+                cellData -> new ReadOnlyIntegerWrapper(
+                        cellData.getValue().getStudentCount()
+                )
+        );
+
+        scheduleTable.setEditable(false);
+    }
+
 
     // Filter management
 
