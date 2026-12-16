@@ -20,6 +20,14 @@ import javafx.scene.control.TableColumn;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+import com.examscheduler.model.Exam;
+import com.examscheduler.model.ClassroomAssignment;
+import com.examscheduler.scheduling.SchedulingConfig;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
 
 public class ScheduleQueryController {
 
@@ -155,6 +163,123 @@ public class ScheduleQueryController {
         scheduleTable.setEditable(false);
     }
 
+
+// Schedule table row conversion
+
+    private ScheduleTableRow createTableRow(
+            Exam exam,
+            ClassroomAssignment assignment) {
+
+        SchedulingConfig config =
+                applicationState.getSchedulingConfig();
+
+        int slotDuration =
+                config.getSlotDurationMinutes();
+
+        LocalDate examDate =
+                applicationState.getStartDate()
+                        .plusDays(exam.getDay() - 1L);
+
+        LocalTime examStartTime =
+                applicationState.getDailyStartTime()
+                        .plusMinutes(
+                                (exam.getStartSlot() - 1L)
+                                        * slotDuration
+                        );
+
+        LocalTime examEndTime =
+                examStartTime.plusMinutes(
+                        exam.getCourse()
+                                .getExamDurationMinutes()
+                );
+
+        return new ScheduleTableRow(
+                exam.getDay(),
+                examDate,
+                examStartTime,
+                examEndTime,
+                exam.getCourse().getCourseCode(),
+                assignment.getClassroom().getClassroomId(),
+                assignment.getStudentCount()
+        );
+    }
+
+    private List<ScheduleTableRow> convertExamsToRows(
+            List<Exam> exams) {
+
+        List<ScheduleTableRow> rows =
+                new ArrayList<>();
+
+        if (!applicationState.hasConfiguration()
+                || exams == null) {
+
+            return rows;
+        }
+
+        for (Exam exam : exams) {
+
+            if (exam == null || !exam.isScheduled()) {
+
+                continue;
+            }
+
+            for (ClassroomAssignment assignment :
+                    exam.getClassroomAssignments()) {
+
+                rows.add(
+                        createTableRow(exam, assignment)
+                );
+            }
+        }
+
+        sortScheduleRows(rows);
+
+        return rows;
+    }
+
+    private void sortScheduleRows(
+            List<ScheduleTableRow> rows) {
+
+        rows.sort(
+                Comparator
+                        .comparingInt(
+                                ScheduleTableRow::getDay
+                        )
+                        .thenComparing(
+                                ScheduleTableRow::getStartTime
+                        )
+                        .thenComparing(
+                                ScheduleTableRow::getCourseCode
+                        )
+                        .thenComparing(
+                                ScheduleTableRow::getClassroomId
+                        )
+        );
+    }
+
+    private void displayScheduleRows(
+            List<ScheduleTableRow> rows,
+            String statusMessage) {
+
+        scheduleTable.getItems().setAll(rows);
+
+        updateResultCount();
+
+        if (rows.isEmpty()) {
+
+            queryStatusLabel.setText(
+                    "No results found."
+            );
+
+        } else {
+
+            queryStatusLabel.setText(
+                    statusMessage
+            );
+        }
+
+        updateActionButtons();
+    }
 
     // Filter management
 
