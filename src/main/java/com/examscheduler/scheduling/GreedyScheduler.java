@@ -1,15 +1,10 @@
+
 package com.examscheduler.scheduling;
 
-import com.examscheduler.model.Course;
-import com.examscheduler.model.Classroom;
-import com.examscheduler.model.Exam;
-import com.examscheduler.constraint.ScheduleValidator;
-import com.examscheduler.constraint.ExamDurationSlotConstraint;
-import com.examscheduler.allocation.ClassroomAllocator;
-import com.examscheduler.allocation.StudentAllocator;
-
-import java.util.List;
-import java.util.Optional;
+import com.examscheduler.model.*;
+import com.examscheduler.constraint.*;
+import com.examscheduler.allocation.*;
+import java.util.*;
 
 public class GreedyScheduler implements SchedulingAlgorithm {
 
@@ -18,17 +13,93 @@ public class GreedyScheduler implements SchedulingAlgorithm {
             List<Course> courses,
             List<Classroom> classrooms,
             SchedulingConfig config) {
-        throw new UnsupportedOperationException();
+
+        String problem = inputProblem(courses, classrooms, config);
+
+        if (problem != null) {
+            return failure(problem);
+        }
+
+        ScheduleState state = new ScheduleState();
+
+        ScheduleValidator validator = new ScheduleValidator(
+                config.getSlotDurationMinutes(),
+                config.getSlotsPerDay());
+
+        ExamDurationSlotConstraint duration =
+                new ExamDurationSlotConstraint(
+                        config.getSlotDurationMinutes(),
+                        config.getSlotsPerDay());
+
+        ClassroomAllocator rooms = new ClassroomAllocator(
+                classrooms,
+                new ClassroomOccupancy(
+                        classrooms,
+                        config.getNumberOfDays(),
+                        config.getSlotsPerDay()));
+
+        StudentAllocator students = new StudentAllocator();
+
+        for (Course course : sortCourses(courses)) {
+
+            Optional<Exam> placement = findFeasiblePlacement(
+                    course, state, config, validator,
+                    duration, rooms, students);
+
+            if (placement.isEmpty()) {
+                return failure("Greedy could not place "
+                        + course.getCourseCode() + ".");
+            }
+
+            placeExam(placement.get(), state, rooms);
+        }
+
+        return finish(state, validator, "Greedy");
     }
 
-    private List<Course> sortCourses(List<Course> courses) {
-        throw new UnsupportedOperationException();
+    static List<Course> sortCourses(List<Course> courses) {
+
+        List<Course> sorted = new ArrayList<>(courses);
+
+        sorted.sort(
+                Comparator.comparingInt(Course::getStudentCount)
+                        .reversed()
+                        .thenComparing(
+                                Comparator.comparingInt(
+                                                Course::getExamDurationMinutes)
+                                        .reversed())
+                        .thenComparing(Course::getCourseCode));
+
+        return sorted;
     }
 
-    private List<TimeSlot> generateCandidateSlots(
+    static List<TimeSlot> generateCandidateSlots(
             int requiredSlots,
             SchedulingConfig config) {
-        throw new UnsupportedOperationException();
+
+        List<TimeSlot> slots = new ArrayList<>();
+
+        if (requiredSlots < 1 ||
+                requiredSlots > config.getSlotsPerDay()) {
+            return slots;
+        }
+
+        for (int day = 1;
+             day <= config.getNumberOfDays();
+             day++) {
+
+            for (int start = 1;
+                 start <= config.getSlotsPerDay() - requiredSlots + 1;
+                 start++) {
+
+                slots.add(new TimeSlot(
+                        day,
+                        start,
+                        start + requiredSlots - 1));
+            }
+        }
+
+        return slots;
     }
 
     private Optional<Exam> findFeasiblePlacement(
@@ -39,13 +110,139 @@ public class GreedyScheduler implements SchedulingAlgorithm {
             ExamDurationSlotConstraint durationConstraint,
             ClassroomAllocator classroomAllocator,
             StudentAllocator studentAllocator) {
-        throw new UnsupportedOperationException();
+
+        int required = durationConstraint.calculateRequiredSlots(
+                course.getExamDurationMinutes());
+
+        List<Exam> existing = state.getScheduledExams();
+
+        for (TimeSlot slot : generateCandidateSlots(required, config)) {
+
+            Exam exam = new Exam(course, required);
+
+            exam.assignTime(
+                    slot.getDay(),
+                    slot.getStartSlot());
+
+            if (!validator.canAssign(exam, existing)) {
+                continue;
+            }
+
+            Optional<List<Classroom>> rooms =
+                    classroomAllocator.allocateClassrooms(
+                            course,
+                            slot.getDay(),
+                            slot.getStartSlot(),
+                            slot.getEndSlot());
+
+            if (rooms.isEmpty()) {
+                continue;
+            }
+
+            exam.assignClassrooms(
+                    studentAllocator.assignStudents(course, rooms.get()));
+
+            if (validator.canAssign(exam, existing)) {
+                return Optional.of(exam);
+            }
+        }
+
+        return Optional.empty();
     }
 
-    private void placeExam(
+    static void placeExam(
             Exam exam,
             ScheduleState state,
             ClassroomAllocator classroomAllocator) {
-        throw new UnsupportedOperationException();
+
+        classroomAllocator.reserveClassrooms(
+                assignedRooms(exam),
+                exam.getDay(),
+                exam.getStartSlot(),
+                exam.getEndSlot());
+
+        state.addExam(exam);
+    }
+
+    static List<Classroom> assignedRooms(Exam exam) {
+
+        return exam.getClassroomAssignments()
+                .stream()
+                .map(ClassroomAssignment::getClassroom)
+                .toList();
+    }
+
+    static SchedulingResult finish(
+            ScheduleState state,
+            ScheduleValidator validator,
+            String algorithm) {
+
+        List<Exam> exams = state.getScheduledExams();
+
+        ValidationReport report = validator.validateSchedule(exams);
+
+        if (!report.isValid()) {
+            return failure(algorithm + ": " + report);
+        }
+
+        return new SchedulingResult(
+                true,
+                exams,
+                "Schedule generated successfully using "
+                        + algorithm + ".");
+    }
+
+    static SchedulingResult failure(String message) {
+
+        return new SchedulingResult(
+                false,
+                List.of(),
+                message);
+    }
+
+    static String inputProblem(
+            List<Course> courses,
+            List<Classroom> classrooms,
+            SchedulingConfig config) {
+
+        if (courses == null ||
+                classrooms == null ||
+                config == null) {
+
+            return "Scheduling inputs must not be null.";
+        }
+
+        Set<String> codes = new HashSet<>();
+
+        for (Course course : courses) {
+
+            if (course == null || !course.isValid()) {
+                return "Every course must have a valid code, "
+                        + "positive duration and registered students.";
+            }
+
+            if (!codes.add(course.getCourseCode())) {
+                return "Duplicate course: " + course.getCourseCode();
+            }
+        }
+
+        Set<String> ids = new HashSet<>();
+
+        for (Classroom room : classrooms) {
+
+            if (room == null) {
+                return "Classrooms must not contain null.";
+            }
+
+            if (!ids.add(room.getClassroomId())) {
+                return "Duplicate classroom: " + room.getClassroomId();
+            }
+        }
+
+        if (!courses.isEmpty() && classrooms.isEmpty()) {
+            return "No classrooms available.";
+        }
+
+        return null;
     }
 }
