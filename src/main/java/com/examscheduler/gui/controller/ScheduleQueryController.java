@@ -3,6 +3,8 @@ package com.examscheduler.gui.controller;
 import com.examscheduler.data.DataRepository;
 import com.examscheduler.gui.ApplicationState;
 import com.examscheduler.gui.DialogManager;
+import com.examscheduler.gui.model.ScheduleTableRow;
+import com.examscheduler.query.ScheduleQueryService;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -10,6 +12,29 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+
+import javafx.beans.property.ReadOnlyIntegerWrapper;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.scene.control.TableColumn;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+
+import com.examscheduler.model.Exam;
+import com.examscheduler.model.ClassroomAssignment;
+import com.examscheduler.scheduling.SchedulingConfig;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+import com.examscheduler.model.Classroom;
+
+import java.util.Optional;
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 
 public class ScheduleQueryController {
 
@@ -41,7 +66,29 @@ public class ScheduleQueryController {
     // Schedule display components
 
     @FXML
-    private TableView<?> scheduleTable;
+    private TableView<ScheduleTableRow> scheduleTable;
+
+    @FXML
+    private TableColumn<ScheduleTableRow, Number> dayColumn;
+
+    @FXML
+    private TableColumn<ScheduleTableRow, LocalDate> dateColumn;
+
+    @FXML
+    private TableColumn<ScheduleTableRow, LocalTime> startTimeColumn;
+
+    @FXML
+    private TableColumn<ScheduleTableRow, LocalTime> endTimeColumn;
+
+    @FXML
+    private TableColumn<ScheduleTableRow, String> courseColumn;
+
+    @FXML
+    private TableColumn<ScheduleTableRow, String> classroomColumn;
+
+    @FXML
+    private TableColumn<ScheduleTableRow, Number> studentCountColumn;
+
 
     @FXML
     private Label resultCountLabel;
@@ -63,11 +110,188 @@ public class ScheduleQueryController {
     @FXML
     public void initialize() {
 
+        initializeTable();
+
         initializeFilters();
 
         initializeActions();
 
-        clearSearchResults();
+        if (canQuerySchedule()) {
+
+            displayFullSchedule();
+
+        } else {
+
+            clearSearchResults();
+        }
+
+        updateActionButtons();
+    }
+
+
+    // Table initialization
+
+    private void initializeTable() {
+
+        dayColumn.setCellValueFactory(
+                cellData -> new ReadOnlyIntegerWrapper(
+                        cellData.getValue().getDay()
+                )
+        );
+
+        dateColumn.setCellValueFactory(
+                cellData -> new ReadOnlyObjectWrapper<>(
+                        cellData.getValue().getDate()
+                )
+        );
+
+        startTimeColumn.setCellValueFactory(
+                cellData -> new ReadOnlyObjectWrapper<>(
+                        cellData.getValue().getStartTime()
+                )
+        );
+
+        endTimeColumn.setCellValueFactory(
+                cellData -> new ReadOnlyObjectWrapper<>(
+                        cellData.getValue().getEndTime()
+                )
+        );
+
+        courseColumn.setCellValueFactory(
+                cellData -> new ReadOnlyStringWrapper(
+                        cellData.getValue().getCourseCode()
+                )
+        );
+
+        classroomColumn.setCellValueFactory(
+                cellData -> new ReadOnlyStringWrapper(
+                        cellData.getValue().getClassroomId()
+                )
+        );
+
+        studentCountColumn.setCellValueFactory(
+                cellData -> new ReadOnlyIntegerWrapper(
+                        cellData.getValue().getStudentCount()
+                )
+        );
+
+        scheduleTable.setEditable(false);
+    }
+
+
+// Schedule table row conversion
+
+    private ScheduleTableRow createTableRow(
+            Exam exam,
+            ClassroomAssignment assignment) {
+
+        SchedulingConfig config =
+                applicationState.getSchedulingConfig();
+
+        int slotDuration =
+                config.getSlotDurationMinutes();
+
+        LocalDate examDate =
+                applicationState.getStartDate()
+                        .plusDays(exam.getDay() - 1L);
+
+        LocalTime examStartTime =
+                applicationState.getDailyStartTime()
+                        .plusMinutes(
+                                (exam.getStartSlot() - 1L)
+                                        * slotDuration
+                        );
+
+        LocalTime examEndTime =
+                examStartTime.plusMinutes(
+                        exam.getCourse()
+                                .getExamDurationMinutes()
+                );
+
+        return new ScheduleTableRow(
+                exam.getDay(),
+                examDate,
+                examStartTime,
+                examEndTime,
+                exam.getCourse().getCourseCode(),
+                assignment.getClassroom().getClassroomId(),
+                assignment.getStudentCount()
+        );
+    }
+
+    private List<ScheduleTableRow> convertExamsToRows(
+            List<Exam> exams) {
+
+        List<ScheduleTableRow> rows =
+                new ArrayList<>();
+
+        if (!applicationState.hasConfiguration()
+                || exams == null) {
+
+            return rows;
+        }
+
+        for (Exam exam : exams) {
+
+            if (exam == null || !exam.isScheduled()) {
+
+                continue;
+            }
+
+            for (ClassroomAssignment assignment :
+                    exam.getClassroomAssignments()) {
+
+                rows.add(
+                        createTableRow(exam, assignment)
+                );
+            }
+        }
+
+        sortScheduleRows(rows);
+
+        return rows;
+    }
+
+    private void sortScheduleRows(
+            List<ScheduleTableRow> rows) {
+
+        rows.sort(
+                Comparator
+                        .comparingInt(
+                                ScheduleTableRow::getDay
+                        )
+                        .thenComparing(
+                                ScheduleTableRow::getStartTime
+                        )
+                        .thenComparing(
+                                ScheduleTableRow::getCourseCode
+                        )
+                        .thenComparing(
+                                ScheduleTableRow::getClassroomId
+                        )
+        );
+    }
+
+    private void displayScheduleRows(
+            List<ScheduleTableRow> rows,
+            String statusMessage) {
+
+        scheduleTable.getItems().setAll(rows);
+
+        updateResultCount();
+
+        if (rows.isEmpty()) {
+
+            queryStatusLabel.setText(
+                    "No results found."
+            );
+
+        } else {
+
+            queryStatusLabel.setText(
+                    statusMessage
+            );
+        }
 
         updateActionButtons();
     }
@@ -176,17 +400,17 @@ public class ScheduleQueryController {
         return dataRepository.hasSchedule();
     }
 
-    private boolean isQueryServiceAvailable() {
+    private ScheduleQueryService createQueryService() {
 
-        // Pending ScheduleQueryService
-        // and table display integration.
-        return false;
+        return new ScheduleQueryService(
+                dataRepository.getSchedule()
+        );
     }
 
     private boolean canQuerySchedule() {
 
         return hasGeneratedSchedule()
-                && isQueryServiceAvailable();
+                && applicationState.hasConfiguration();
     }
 
     // Button state management
@@ -323,47 +547,253 @@ public class ScheduleQueryController {
     }
 
     // Schedule query operations
-
     @FXML
     public void displayFullSchedule() {
 
-        // Pending full schedule display integration.
-        showQueryUnavailable();
+        if (!canQuerySchedule()) {
+
+            showQueryUnavailable();
+
+            return;
+        }
+
+        filterTypeComboBox
+                .getSelectionModel()
+                .clearSelection();
+
+        updateSearchField();
+
+        List<ScheduleTableRow> rows =
+                convertExamsToRows(
+                        dataRepository.getSchedule()
+                );
+
+        displayScheduleRows(
+                rows,
+                "Showing the full exam schedule."
+        );
     }
 
     public void displayStudentSchedule(String studentId) {
 
-        // Pending student query integration.
-        showQueryUnavailable();
+        if (!canQuerySchedule()) {
+
+            showQueryUnavailable();
+
+            return;
+        }
+
+        String id = studentId.trim();
+
+        ScheduleQueryService queryService =
+                createQueryService();
+
+        List<Exam> exams =
+                queryService.getStudentSchedule(id);
+
+        List<ScheduleTableRow> rows =
+                new ArrayList<>();
+
+        boolean missingAssignment = false;
+
+        for (Exam exam : exams) {
+
+            Optional<Classroom> studentClassroom =
+                    queryService.getStudentClassroom(
+                            id,
+                            exam.getCourse().getCourseCode()
+                    );
+
+            if (studentClassroom.isEmpty()) {
+
+                missingAssignment = true;
+
+                continue;
+            }
+
+            String classroomId =
+                    studentClassroom.get().getClassroomId();
+
+            for (ClassroomAssignment assignment :
+                    exam.getClassroomAssignments()) {
+
+                if (assignment.getClassroom()
+                        .getClassroomId()
+                        .equals(classroomId)
+                        && assignment.containsStudent(id)) {
+
+                    rows.add(
+                            createTableRow(exam, assignment)
+                    );
+
+                    break;
+                }
+            }
+        }
+
+        sortScheduleRows(rows);
+
+        displayScheduleRows(
+                rows,
+                "Showing exam schedule for student: " + id
+        );
+
+        if (missingAssignment) {
+
+            queryStatusLabel.setText(
+                    "Some exams have no classroom assignment "
+                            + "for student: " + id
+            );
+
+            dialogManager.showWarning(
+                    "Missing Classroom Assignment",
+                    "A classroom assignment could not be found "
+                            + "for one or more exams."
+            );
+        }
     }
+
 
     public void displayCourseSchedule(String courseCode) {
 
-        // Pending course query integration.
-        showQueryUnavailable();
+        if (!canQuerySchedule()) {
+
+            showQueryUnavailable();
+
+            return;
+        }
+
+        String code = courseCode.trim();
+
+        ScheduleQueryService queryService =
+                createQueryService();
+
+        Optional<Exam> exam =
+                queryService.getCourseSchedule(code);
+
+        List<ScheduleTableRow> rows =
+                new ArrayList<>();
+
+        if (exam.isPresent()) {
+
+            rows = convertExamsToRows(
+                    List.of(exam.get())
+            );
+        }
+
+        displayScheduleRows(
+                rows,
+                "Showing exam schedule for course: " + code
+        );
     }
 
     public void displayClassroomSchedule(String classroomId) {
 
-        // Pending classroom query integration.
-        showQueryUnavailable();
+        if (!canQuerySchedule()) {
+
+            showQueryUnavailable();
+
+            return;
+        }
+
+        String id = classroomId.trim();
+
+        ScheduleQueryService queryService =
+                createQueryService();
+
+        List<Exam> exams =
+                queryService.getClassroomSchedule(id);
+
+        List<ScheduleTableRow> rows =
+                new ArrayList<>();
+
+        for (Exam exam : exams) {
+
+            for (ClassroomAssignment assignment :
+                    exam.getClassroomAssignments()) {
+
+                if (assignment.getClassroom()
+                        .getClassroomId()
+                        .equals(id)) {
+
+                    rows.add(
+                            createTableRow(exam, assignment)
+                    );
+                }
+            }
+        }
+
+        sortScheduleRows(rows);
+
+        displayScheduleRows(
+                rows,
+                "Showing exam schedule for classroom: " + id
+        );
     }
 
     public void displayDaySchedule(int day) {
 
-        // Pending day query integration.
-        showQueryUnavailable();
+        if (!canQuerySchedule()) {
+
+            showQueryUnavailable();
+
+            return;
+        }
+
+        ScheduleQueryService queryService =
+                createQueryService();
+
+        Set<Exam> uniqueExams =
+                new LinkedHashSet<>();
+
+        for (List<Exam> slotExams :
+                queryService.getDaySchedule(day).values()) {
+
+            uniqueExams.addAll(slotExams);
+        }
+
+        List<ScheduleTableRow> rows =
+                convertExamsToRows(
+                        new ArrayList<>(uniqueExams)
+                );
+
+        displayScheduleRows(
+                rows,
+                "Showing exam schedule for day: " + day
+        );
     }
 
     @FXML
     public void refreshScheduleView() {
 
-        // Pending schedule display integration.
-        showQueryUnavailable();
+        if (!canQuerySchedule()) {
+
+            clearSearchResults();
+
+            showQueryUnavailable();
+
+            return;
+        }
+
+        String filterType =
+                filterTypeComboBox.getValue();
+
+        String searchValue =
+                searchField.getText().trim();
+
+        if (filterType != null
+                && !searchValue.isEmpty()) {
+
+            searchSchedule();
+
+        } else {
+
+            displayFullSchedule();
+        }
     }
 
-    // Result management
 
+    // Result management
     @FXML
     public void clearSearchResults() {
 
@@ -371,7 +801,17 @@ public class ScheduleQueryController {
 
         updateResultCount();
 
-        updateQueryStatus();
+        if (canQuerySchedule()) {
+
+            queryStatusLabel.setText(
+                    "Results cleared. "
+                            + "Select a filter or view the full schedule."
+            );
+
+        } else {
+
+            updateQueryStatus();
+        }
 
         updateActionButtons();
     }
@@ -379,19 +819,17 @@ public class ScheduleQueryController {
     @FXML
     public void resetFilters() {
 
-        filterTypeComboBox
-                .getSelectionModel()
-                .clearSelection();
-
-        searchField.clear();
-
-        updateSearchField();
-
         if (canQuerySchedule()) {
 
             displayFullSchedule();
 
         } else {
+
+            filterTypeComboBox
+                    .getSelectionModel()
+                    .clearSelection();
+
+            updateSearchField();
 
             clearSearchResults();
         }
@@ -409,7 +847,6 @@ public class ScheduleQueryController {
     }
 
     // Query status management
-
     private void updateQueryStatus() {
 
         if (!hasGeneratedSchedule()) {
@@ -418,11 +855,10 @@ public class ScheduleQueryController {
                     "No schedule has been generated yet."
             );
 
-        } else if (!isQueryServiceAvailable()) {
+        } else if (!applicationState.hasConfiguration()) {
 
             queryStatusLabel.setText(
-                    "Schedule available. "
-                            + "Waiting for query integration."
+                    "Exam configuration is not available."
             );
 
         } else {
@@ -433,9 +869,12 @@ public class ScheduleQueryController {
         }
     }
 
+
     private void showQueryUnavailable() {
 
         updateQueryStatus();
+
+        updateActionButtons();
 
         if (!hasGeneratedSchedule()) {
 
@@ -445,13 +884,14 @@ public class ScheduleQueryController {
                             + "before viewing or filtering results."
             );
 
-        } else {
+        } else if (!applicationState.hasConfiguration()) {
 
             dialogManager.showWarning(
-                    "Query Unavailable",
-                    "The schedule query module "
-                            + "is not available yet."
+                    "Configuration Unavailable",
+                    "Please configure the exam period "
+                            + "before viewing the schedule."
             );
         }
     }
+
 }
