@@ -29,6 +29,11 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+import com.examscheduler.model.Classroom;
+
+import java.util.Optional;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 
 public class ScheduleQueryController {
@@ -550,28 +555,194 @@ public class ScheduleQueryController {
         showQueryUnavailable();
     }
 
+
     public void displayStudentSchedule(String studentId) {
 
-        // Pending student query integration.
-        showQueryUnavailable();
+        if (!canQuerySchedule()) {
+
+            showQueryUnavailable();
+
+            return;
+        }
+
+        String id = studentId.trim();
+
+        ScheduleQueryService queryService =
+                createQueryService();
+
+        List<Exam> exams =
+                queryService.getStudentSchedule(id);
+
+        List<ScheduleTableRow> rows =
+                new ArrayList<>();
+
+        boolean missingAssignment = false;
+
+        for (Exam exam : exams) {
+
+            Optional<Classroom> studentClassroom =
+                    queryService.getStudentClassroom(
+                            id,
+                            exam.getCourse().getCourseCode()
+                    );
+
+            if (studentClassroom.isEmpty()) {
+
+                missingAssignment = true;
+
+                continue;
+            }
+
+            String classroomId =
+                    studentClassroom.get().getClassroomId();
+
+            for (ClassroomAssignment assignment :
+                    exam.getClassroomAssignments()) {
+
+                if (assignment.getClassroom()
+                        .getClassroomId()
+                        .equals(classroomId)
+                        && assignment.containsStudent(id)) {
+
+                    rows.add(
+                            createTableRow(exam, assignment)
+                    );
+
+                    break;
+                }
+            }
+        }
+
+        sortScheduleRows(rows);
+
+        displayScheduleRows(
+                rows,
+                "Showing exam schedule for student: " + id
+        );
+
+        if (missingAssignment) {
+
+            queryStatusLabel.setText(
+                    "Some exams have no classroom assignment "
+                            + "for student: " + id
+            );
+
+            dialogManager.showWarning(
+                    "Missing Classroom Assignment",
+                    "A classroom assignment could not be found "
+                            + "for one or more exams."
+            );
+        }
     }
+
 
     public void displayCourseSchedule(String courseCode) {
 
-        // Pending course query integration.
-        showQueryUnavailable();
+        if (!canQuerySchedule()) {
+
+            showQueryUnavailable();
+
+            return;
+        }
+
+        String code = courseCode.trim();
+
+        ScheduleQueryService queryService =
+                createQueryService();
+
+        Optional<Exam> exam =
+                queryService.getCourseSchedule(code);
+
+        List<ScheduleTableRow> rows =
+                new ArrayList<>();
+
+        if (exam.isPresent()) {
+
+            rows = convertExamsToRows(
+                    List.of(exam.get())
+            );
+        }
+
+        displayScheduleRows(
+                rows,
+                "Showing exam schedule for course: " + code
+        );
     }
 
     public void displayClassroomSchedule(String classroomId) {
 
-        // Pending classroom query integration.
-        showQueryUnavailable();
+        if (!canQuerySchedule()) {
+
+            showQueryUnavailable();
+
+            return;
+        }
+
+        String id = classroomId.trim();
+
+        ScheduleQueryService queryService =
+                createQueryService();
+
+        List<Exam> exams =
+                queryService.getClassroomSchedule(id);
+
+        List<ScheduleTableRow> rows =
+                new ArrayList<>();
+
+        for (Exam exam : exams) {
+
+            for (ClassroomAssignment assignment :
+                    exam.getClassroomAssignments()) {
+
+                if (assignment.getClassroom()
+                        .getClassroomId()
+                        .equals(id)) {
+
+                    rows.add(
+                            createTableRow(exam, assignment)
+                    );
+                }
+            }
+        }
+
+        sortScheduleRows(rows);
+
+        displayScheduleRows(
+                rows,
+                "Showing exam schedule for classroom: " + id
+        );
     }
 
     public void displayDaySchedule(int day) {
 
-        // Pending day query integration.
-        showQueryUnavailable();
+        if (!canQuerySchedule()) {
+
+            showQueryUnavailable();
+
+            return;
+        }
+
+        ScheduleQueryService queryService =
+                createQueryService();
+
+        Set<Exam> uniqueExams =
+                new LinkedHashSet<>();
+
+        for (List<Exam> slotExams :
+                queryService.getDaySchedule(day).values()) {
+
+            uniqueExams.addAll(slotExams);
+        }
+
+        List<ScheduleTableRow> rows =
+                convertExamsToRows(
+                        new ArrayList<>(uniqueExams)
+                );
+
+        displayScheduleRows(
+                rows,
+                "Showing exam schedule for day: " + day
+        );
     }
 
     @FXML
