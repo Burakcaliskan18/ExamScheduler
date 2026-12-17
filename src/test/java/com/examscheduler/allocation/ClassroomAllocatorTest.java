@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -310,5 +311,48 @@ class ClassroomAllocatorTest {
         );
 
         assertTrue(occupancy.isAvailable("C101", 1, 1, 1));
+    }
+
+    @Test
+    void expiredDeadlineReturnsEmptyCombinationList() {
+        Course course = createCourse("CE101", 45);
+
+        long deadline = System.nanoTime() - TimeUnit.SECONDS.toNanos(1);
+
+        List<List<Classroom>> combinations =
+                allocator.findFeasibleCombinations(
+                        course, 1, 1, 1, deadline);
+
+        assertTrue(combinations.isEmpty());
+    }
+
+    @Test
+    void validDeadlineReturnsFeasibleCombinations() {
+        Course course = createCourse("CE101", 45);
+
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(25);
+
+        List<List<Classroom>> expected =
+                allocator.findFeasibleCombinations(course, 1, 1, 1);
+
+        List<List<Classroom>> actual =
+                allocator.findFeasibleCombinations(
+                        course, 1, 1, 1, deadline);
+
+        assertEquals(expected, actual);
+    }
+
+    @Test
+    void expiredDeadlineDoesNotModifyOccupancy() {
+        Course course = createCourse("CE101", 45);
+
+        long deadline = System.nanoTime() - TimeUnit.SECONDS.toNanos(1);
+
+        allocator.findFeasibleCombinations(
+                course, 1, 1, 2, deadline);
+
+        assertTrue(occupancy.isAvailable("C101", 1, 1, 2));
+        assertTrue(occupancy.isAvailable("C102", 1, 1, 2));
+        assertTrue(occupancy.isAvailable("C103", 1, 1, 2));
     }
 }
