@@ -1,4 +1,3 @@
-
 package com.examscheduler.scheduling;
 
 import com.examscheduler.model.*;
@@ -61,9 +60,41 @@ public class GreedyScheduler implements SchedulingAlgorithm {
 
         List<Course> sorted = new ArrayList<>(courses);
 
+        Map<Course, Integer> conflictDegrees = new HashMap<>();
+
+        for (Course course : courses) {
+            conflictDegrees.put(course, 0);
+        }
+
+        for (int i = 0; i < courses.size(); i++) {
+
+            Course first = courses.get(i);
+
+            for (int j = i + 1; j < courses.size(); j++) {
+
+                Course second = courses.get(j);
+
+                if (haveCommonStudent(first, second)) {
+
+                    conflictDegrees.put(
+                            first,
+                            conflictDegrees.get(first) + 1);
+
+                    conflictDegrees.put(
+                            second,
+                            conflictDegrees.get(second) + 1);
+                }
+            }
+        }
+
         sorted.sort(
-                Comparator.comparingInt(Course::getStudentCount)
+                Comparator.comparingInt(
+                                (Course course) -> conflictDegrees.get(course))
                         .reversed()
+                        .thenComparing(
+                                Comparator.comparingInt(
+                                                Course::getStudentCount)
+                                        .reversed())
                         .thenComparing(
                                 Comparator.comparingInt(
                                                 Course::getExamDurationMinutes)
@@ -71,6 +102,25 @@ public class GreedyScheduler implements SchedulingAlgorithm {
                         .thenComparing(Course::getCourseCode));
 
         return sorted;
+    }
+
+    private static boolean haveCommonStudent(
+            Course first, Course second) {
+
+        if (first.getStudentCount() > second.getStudentCount()) {
+            Course temp = first;
+            first = second;
+            second = temp;
+        }
+
+        for (Student student : first.getStudents()) {
+
+            if (second.hasStudent(student.getStudentId())) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     static List<TimeSlot> generateCandidateSlots(
