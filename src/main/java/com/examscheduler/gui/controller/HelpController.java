@@ -36,7 +36,7 @@ public class HelpController {
     // CSV import instructions
     public void showImportInstructions() {
 
-        dialogManager.showInformation(
+        dialogManager.showScrollableInformation(
                 "Import Instructions",
                 """
                 REQUIRED CSV FILES
@@ -173,7 +173,7 @@ public class HelpController {
     // Schedule generation and viewing instructions
     public void showSchedulingInstructions() {
 
-        dialogManager.showInformation(
+        dialogManager.showScrollableInformation(
                 "Scheduling Instructions",
                 """
                 Before generating an exam schedule:
@@ -311,7 +311,7 @@ public class HelpController {
     // Common problems and solutions
     public void showTroubleshooting() {
 
-        dialogManager.showInformation(
+        dialogManager.showScrollableInformation(
                 "Troubleshooting",
                 """
                 IMPORT BUTTON IS DISABLED
