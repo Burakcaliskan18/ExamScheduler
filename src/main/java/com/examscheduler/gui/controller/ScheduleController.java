@@ -19,10 +19,23 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TextArea;
 
 import java.util.List;
+import java.util.stream.Collectors;
+
+import javafx.application.Platform;
+import javafx.scene.layout.BorderPane;
+
+import java.util.Locale;
 
 public class ScheduleController {
 
     // Input readiness components
+
+    @FXML
+    private Button cancelButton;
+
+    private Task<SchedulingResult> generationTask;
+
+    private boolean cancellationRequested = false;
 
     @FXML
     private Label courseDataStatusLabel;
@@ -215,36 +228,37 @@ public class ScheduleController {
         SchedulingConfig config =
                 applicationState.getSchedulingConfig();
 
-        Task<SchedulingResult> generationTask =
-                new Task<>() {
+        warnAboutEmptyCourses(courses);
 
-                    @Override
-                    protected SchedulingResult call() {
+        cancellationRequested = false;
 
-                        return examScheduler.generateSchedule(
-                                courses,
-                                classrooms,
-                                config
-                        );
-                    }
-                };
+        generationTask = new Task<>() {
+
+            @Override
+            protected SchedulingResult call() {
+
+                return examScheduler.generateSchedule(
+                        courses,
+                        classrooms,
+                        config
+                );
+            }
+        };
+
+        Task<SchedulingResult> currentTask = generationTask;
 
         generationTask.setOnSucceeded(event -> {
 
             finishGeneration();
 
-            SchedulingResult result =
-                    generationTask.getValue();
-
-            handleGenerationResult(result);
+            handleGenerationResult(currentTask.getValue());
         });
 
         generationTask.setOnFailed(event -> {
 
             finishGeneration();
 
-            Throwable exception =
-                    generationTask.getException();
+            Throwable exception = currentTask.getException();
 
             String message =
                     exception != null
@@ -253,15 +267,6 @@ public class ScheduleController {
                             : "An unexpected scheduling error occurred.";
 
             handleGenerationFailure(message);
-        });
-
-        generationTask.setOnCancelled(event -> {
-
-            finishGeneration();
-
-            handleGenerationFailure(
-                    "Schedule generation was cancelled."
-            );
         });
 
         generationInProgress = true;
@@ -285,11 +290,27 @@ public class ScheduleController {
 
         updateActionButtons();
 
-        Thread generationThread =
-                new Thread(
-                        generationTask,
-                        "exam-schedule-generation"
-                );
+        Thread generationThread = new Thread(() -> {
+
+            try {
+
+                currentTask.run();
+
+            } finally {
+
+                Platform.runLater(() -> {
+
+                    if (currentTask.isCancelled()
+                            && generationTask == currentTask) {
+
+                        finishGeneration();
+
+                        handleGenerationCancelled();
+                    }
+                });
+            }
+
+        }, "exam-schedule-generation");
 
         generationThread.setDaemon(true);
 
@@ -299,6 +320,10 @@ public class ScheduleController {
     private void finishGeneration() {
 
         generationInProgress = false;
+
+        cancellationRequested = false;
+
+        generationTask = null;
 
         setNavigationLocked(false);
     }
@@ -312,11 +337,22 @@ public class ScheduleController {
             return;
         }
 
-        Parent root =
-                generateButton.getScene().getRoot();
+        Parent root = generateButton.getScene().getRoot();
 
-        root.setDisable(locked);
+        if (root instanceof BorderPane mainLayout) {
+
+            if (mainLayout.getTop() != null) {
+
+                mainLayout.getTop().setDisable(locked);
+            }
+
+            if (mainLayout.getLeft() != null) {
+
+                mainLayout.getLeft().setDisable(locked);
+            }
+        }
     }
+
 
     // Generation result management
 
@@ -423,17 +459,52 @@ public class ScheduleController {
         );
     }
 
+
     private void handleGenerationFailure(String message) {
 
-        String failureMessage = message;
+        String failureMessage =
+                message == null || message.isBlank()
+                        ? "An unexpected scheduling error occurred."
+                        : message;
+
+        String normalizedMessage =
+                failureMessage.toLowerCase(Locale.ROOT);
+
+        if (normalizedMessage.startsWith(
+                "schedule generation was cancelled")) {
+
+            handleGenerationCancelled();
+
+            return;
+        }
+
+        String title;
+        String status;
+
+        if (normalizedMessage.contains("timed out")
+                || normalizedMessage.contains("timeout")) {
+
+            title = "Generation Timed Out";
+            status = "Schedule generation timed out.";
+
+        } else if (normalizedMessage.startsWith(
+                "no valid schedule found")) {
+
+            title = "No Valid Schedule Found";
+            status = "No valid exam schedule was found.";
+
+        } else {
+
+            title = "Generation Failed";
+            status = "Schedule generation failed.";
+        }
 
         if (dataRepository.hasSchedule()) {
 
             updateProgress(1);
 
             generationStatusLabel.setText(
-                    "Generation failed. "
-                            + "Previous schedule preserved."
+                    status + " Previous schedule preserved."
             );
 
             failureMessage +=
@@ -444,22 +515,29 @@ public class ScheduleController {
 
             updateProgress(0);
 
-            generationStatusLabel.setText(
-                    "Schedule generation failed."
-            );
+            generationStatusLabel.setText(status);
         }
 
-        generationResultArea.setText(
-                failureMessage
-        );
+        generationResultArea.setText(failureMessage);
 
         updateActionButtons();
 
-        dialogManager.showError(
-                "Generation Failed",
-                failureMessage
-        );
+        if (title.equals("Generation Failed")) {
+
+            dialogManager.showError(
+                    title,
+                    failureMessage
+            );
+
+        } else {
+
+            dialogManager.showWarning(
+                    title,
+                    failureMessage
+            );
+        }
     }
+
 
     private void showGenerationUnavailable() {
 
@@ -560,7 +638,13 @@ public class ScheduleController {
                 generationInProgress
                         || !scheduleAvailable
         );
+
+        cancelButton.setDisable(
+                !generationInProgress
+                        || cancellationRequested
+        );
     }
+
 
     // Generation status management
 
@@ -613,4 +697,94 @@ public class ScheduleController {
 
         updateActionButtons();
     }
+    private void warnAboutEmptyCourses(List<Course> courses) {
+
+        String skippedCourses = courses.stream()
+                .filter(course -> course.getStudentCount() == 0)
+                .map(Course::getCourseCode)
+                .collect(Collectors.joining(", "));
+
+        if (!skippedCourses.isEmpty()) {
+
+            dialogManager.showWarning(
+                    "Courses Without Registered Students",
+                    "The following courses have no registered "
+                            + "students and will be excluded "
+                            + "from the exam schedule:\n\n"
+                            + skippedCourses
+                            + "\n\nThe remaining courses "
+                            + "will be scheduled normally."
+            );
+        }
+    }
+
+    @FXML
+    public void cancelGeneration() {
+
+        if (!generationInProgress
+                || generationTask == null
+                || cancellationRequested) {
+
+            return;
+        }
+
+        if (generationTask.cancel(true)) {
+
+            cancellationRequested = true;
+
+            generationStatusLabel.setText(
+                    "Cancelling schedule generation..."
+            );
+
+            generationResultArea.setText(
+                    "Waiting for the scheduling process "
+                            + "to stop safely."
+            );
+
+            progressLabel.setText("Cancelling...");
+
+            updateActionButtons();
+        }
+    }
+
+    private void handleGenerationCancelled() {
+
+        boolean previousScheduleAvailable =
+                dataRepository.hasSchedule();
+
+        String message =
+                "Schedule generation was cancelled by the user.";
+
+        if (previousScheduleAvailable) {
+
+            message += "\n\nThe previous exam schedule "
+                    + "has been preserved.";
+
+            generationStatusLabel.setText(
+                    "Generation cancelled. "
+                            + "Previous schedule preserved."
+            );
+
+            updateProgress(1);
+
+        } else {
+
+            generationStatusLabel.setText(
+                    "Schedule generation cancelled."
+            );
+
+            updateProgress(0);
+        }
+
+        generationResultArea.setText(message);
+
+        updateActionButtons();
+
+        dialogManager.showInformation(
+                "Generation Cancelled",
+                message
+        );
+    }
+
+
 }

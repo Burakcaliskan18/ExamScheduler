@@ -223,6 +223,37 @@ public class HelpController {
     
                 Search and display functions require a
                 generated schedule and saved configuration.
+                
+                CANCELLING GENERATION
+                        
+                Click Cancel while schedule generation is running
+                to request cancellation.
+                        
+                Wait until the scheduling process stops safely
+                before starting another operation.
+                        
+                If regeneration is cancelled or unsuccessful,
+                the previous exam schedule is preserved.
+                        
+                        
+                GENERATION RESULTS
+                        
+                Generation Successful:
+                A valid exam schedule has been generated.
+                        
+                Generation Timed Out:
+                The scheduling process exceeded its time limit.
+                A valid solution may still exist.
+                        
+                No Valid Schedule Found:
+                No valid schedule was found under the current
+                configuration and mandatory constraints.
+                        
+                Generation Cancelled:
+                The scheduling process was cancelled.
+                       
+                Courses without registered students are excluded
+                from the generated exam schedule.
                 """
         );
     }
