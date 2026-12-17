@@ -155,7 +155,7 @@ public class BacktrackingScheduler implements SchedulingAlgorithm {
                 continue;
             }
 
-            List<List<Classroom>> combinations =
+            Iterable<List<Classroom>> combinations =
                     classroomAllocator.findFeasibleCombinations(
                             course,
                             slot.getDay(),
