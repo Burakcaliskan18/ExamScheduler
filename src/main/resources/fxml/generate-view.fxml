@@ -133,6 +133,11 @@
                         onAction="#clearSchedule"
                         disable="true"/>
 
+                <Button fx:id="cancelButton"
+                        text="Cancel"
+                        onAction="#cancelGeneration"
+                        disable="true"/>
+
             </HBox>
 
         </VBox>
