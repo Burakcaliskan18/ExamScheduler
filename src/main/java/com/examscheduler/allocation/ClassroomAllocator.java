@@ -114,6 +114,16 @@ public class ClassroomAllocator {
     }
 
     /**
+     * Finds feasible classroom combinations without a time limit.
+     */
+    public List<List<Classroom>> findFeasibleCombinations(
+            Course course, int day, int startSlot, int endSlot) {
+
+        return findFeasibleCombinations(
+                course, day, startSlot, endSlot, 0L);
+    }
+
+    /**
      * Finds alternative feasible classroom combinations
      * for the backtracking scheduler.
      *
@@ -123,16 +133,23 @@ public class ClassroomAllocator {
      * @param day the exam day
      * @param startSlot the first exam slot
      * @param endSlot the last exam slot, inclusive
-     * @return feasible classroom combinations without
-     *         redundant classrooms
+     * @param deadline the deadline in nanoseconds,
+     *                 or 0L for no time limit
+     * @return feasible classroom combinations found
+     *         before the deadline
      */
     public List<List<Classroom>> findFeasibleCombinations(
-            Course course, int day, int startSlot, int endSlot) {
+            Course course, int day, int startSlot, int endSlot,
+            long deadline) {
+
+        List<List<Classroom>> combinations = new ArrayList<>();
+
+        if (deadline != 0L && System.nanoTime() - deadline >= 0) {
+            return combinations;
+        }
 
         List<Classroom> availableClassrooms =
                 findAvailableClassrooms(day, startSlot, endSlot);
-
-        List<List<Classroom>> combinations = new ArrayList<>();
 
         int requiredCapacity = course.getStudentCount();
 
@@ -153,11 +170,14 @@ public class ClassroomAllocator {
                 0,
                 calculateTotalCapacity(availableClassrooms),
                 new ArrayList<>(),
-                combinations
+                combinations,
+                deadline
         );
 
         return combinations;
     }
+
+
 
     /**
      * Recursively generates feasible classroom combinations.
@@ -169,6 +189,8 @@ public class ClassroomAllocator {
      * @param remainingCapacity the capacity not yet considered
      * @param currentCombination the currently selected classrooms
      * @param combinations the resulting feasible combinations
+     * @param deadline the deadline in nanoseconds,
+     *                 or 0L for no time limit
      */
     private void generateCombinations(
             List<Classroom> availableClassrooms,
@@ -177,7 +199,13 @@ public class ClassroomAllocator {
             int currentCapacity,
             int remainingCapacity,
             List<Classroom> currentCombination,
-            List<List<Classroom>> combinations) {
+            List<List<Classroom>> combinations,
+            long deadline) {
+
+        // Stop searching when the deadline is reached.
+        if (deadline != 0L && System.nanoTime() - deadline >= 0) {
+            return;
+        }
 
         // Stop when sufficient capacity has been reached.
         if (currentCapacity >= requiredCapacity) {
@@ -214,7 +242,8 @@ public class ClassroomAllocator {
                 currentCapacity + capacity,
                 remainingCapacity - capacity,
                 currentCombination,
-                combinations
+                combinations,
+                deadline
         );
 
         // Undo the selection before exploring another branch.
@@ -228,9 +257,11 @@ public class ClassroomAllocator {
                 currentCapacity,
                 remainingCapacity - capacity,
                 currentCombination,
-                combinations
+                combinations,
+                deadline
         );
     }
+
 
     /**
      * Calculates the combined capacity of the given classrooms.
