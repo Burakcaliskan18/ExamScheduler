@@ -1,4 +1,3 @@
-
 package com.examscheduler.scheduling;
 
 import com.examscheduler.model.*;
@@ -7,6 +6,8 @@ import com.examscheduler.allocation.*;
 import java.util.List;
 
 public class BacktrackingScheduler implements SchedulingAlgorithm {
+
+    private static final long TIMEOUT_NANOS = 25_000_000_000L;
 
     @Override
     public SchedulingResult schedule(
@@ -51,6 +52,8 @@ public class BacktrackingScheduler implements SchedulingAlgorithm {
 
         StudentAllocator students = new StudentAllocator();
 
+        long deadline = System.nanoTime() + TIMEOUT_NANOS;
+
         if (backtrack(
                 0,
                 GreedyScheduler.sortCourses(courses),
@@ -59,10 +62,18 @@ public class BacktrackingScheduler implements SchedulingAlgorithm {
                 validator,
                 duration,
                 rooms,
-                students)) {
+                students,
+                deadline)) {
 
             return GreedyScheduler.finish(
                     state, validator, "Backtracking");
+        }
+
+        if (isTimedOut(deadline)) {
+            return GreedyScheduler.failure(
+                    "No valid schedule found within 25 seconds. "
+                            + "Try increasing exam days or slots, "
+                            + "or adding classrooms.");
         }
 
         return GreedyScheduler.failure(
@@ -78,7 +89,12 @@ public class BacktrackingScheduler implements SchedulingAlgorithm {
             ScheduleValidator validator,
             ExamDurationSlotConstraint durationConstraint,
             ClassroomAllocator classroomAllocator,
-            StudentAllocator studentAllocator) {
+            StudentAllocator studentAllocator,
+            long deadline) {
+
+        if (isTimedOut(deadline)) {
+            return false;
+        }
 
         if (courseIndex == courses.size()) {
             return true;
@@ -93,6 +109,10 @@ public class BacktrackingScheduler implements SchedulingAlgorithm {
 
         for (TimeSlot slot :
                 GreedyScheduler.generateCandidateSlots(required, config)) {
+
+            if (isTimedOut(deadline)) {
+                return false;
+            }
 
             Exam exam = new Exam(course, required);
 
@@ -109,9 +129,18 @@ public class BacktrackingScheduler implements SchedulingAlgorithm {
                             course,
                             slot.getDay(),
                             slot.getStartSlot(),
-                            slot.getEndSlot());
+                            slot.getEndSlot(),
+                            deadline);
+
+            if (isTimedOut(deadline)) {
+                return false;
+            }
 
             for (List<Classroom> rooms : combinations) {
+
+                if (isTimedOut(deadline)) {
+                    return false;
+                }
 
                 exam.assignClassrooms(
                         studentAllocator.assignStudents(course, rooms));
@@ -131,16 +160,25 @@ public class BacktrackingScheduler implements SchedulingAlgorithm {
                         validator,
                         durationConstraint,
                         classroomAllocator,
-                        studentAllocator)) {
+                        studentAllocator,
+                        deadline)) {
 
                     return true;
                 }
 
                 undoPlacement(exam, state, classroomAllocator);
+
+                if (isTimedOut(deadline)) {
+                    return false;
+                }
             }
         }
 
         return false;
+    }
+
+    private boolean isTimedOut(long deadline) {
+        return System.nanoTime() - deadline >= 0;
     }
 
     private void undoPlacement(
