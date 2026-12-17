@@ -165,7 +165,7 @@ public class ImportController {
 
         if (!isValidCsvFile(file)) {
 
-            dialogManager.showError(
+            dialogManager.showWarning(
                     "Invalid File",
                     "Please select a readable CSV file."
             );

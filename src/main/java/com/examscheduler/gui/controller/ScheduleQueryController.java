@@ -572,7 +572,7 @@ public class ScheduleQueryController {
 
         } catch (NumberFormatException e) {
 
-            dialogManager.showError(
+            dialogManager.showWarning(
                     "Invalid Day",
                     "The exam day must be a valid whole number."
             );
