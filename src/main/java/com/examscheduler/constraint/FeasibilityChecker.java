@@ -5,7 +5,9 @@ import com.examscheduler.model.Course;
 import com.examscheduler.model.Student;
 
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +28,10 @@ import java.util.TreeMap;
  *                     (at most 2 per day, and only 1 per day if two of their exams cannot
  *                     fit on one day with the required free slot between them).
  *  4. Room time     - the exams need more classroom-slots in total than the rooms offer.
+ *  5. Clash group   - a group of courses where EVERY pair shares a student (a "clique").
+ *                     Any two of them on the same day need a free slot between them, so
+ *                     only a few fit in one day; the group then needs a minimum number of days.
+ *                     (The instructor's sample data is one big clash group of 20 courses.)
  */
 public class FeasibilityChecker {
     private static final int MAX_DAILY_EXAMS = MaxExamsPerDayConstraint.getMaxDailyExams();
@@ -58,6 +64,7 @@ public class FeasibilityChecker {
         }
         checkStudentLoad(courseList, requiredSlots, report);
         checkRoomTime(courseList, requiredSlots, capacities, report);
+        checkClashGroups(courseList, requiredSlots, report);
         return report;
     }
 
@@ -170,6 +177,120 @@ public class FeasibilityChecker {
                             + " slot(s) offer only " + available + "."));
             report.suggestMinimumDays((int) ceilDiv(needed, perDay));
         }
+    }
+
+    // ---------- rule 5: clash groups (cliques) ----------
+
+    private void checkClashGroups(List<Course> courses, Map<String, Integer> requiredSlots, FeasibilityReport report) {
+        // Only schedulable courses take part; the others are already reported by rule 1.
+        List<Course> nodes = new ArrayList<>();
+        for (Course c : courses) {
+            if (requiredSlots.containsKey(c.getCourseCode())) {
+                nodes.add(c);
+            }
+        }
+        int n = nodes.size();
+        if (n < 2) {
+            return;
+        }
+
+        // Conflict graph: courses i and j are connected when they share at least one student.
+        Map<String, List<Integer>> coursesOfStudent = new TreeMap<>();
+        for (int i = 0; i < n; i++) {
+            for (String id : studentIds(nodes.get(i))) {
+                coursesOfStudent.computeIfAbsent(id, k -> new ArrayList<>()).add(i);
+            }
+        }
+        BitSet[] adjacent = new BitSet[n];
+        for (int i = 0; i < n; i++) {
+            adjacent[i] = new BitSet(n);
+        }
+        for (List<Integer> group : coursesOfStudent.values()) {
+            for (int a : group) {
+                for (int b : group) {
+                    if (a != b) {
+                        adjacent[a].set(b);
+                    }
+                }
+            }
+        }
+
+        // Grow one clique greedily from every course (most-connected courses first)
+        // and keep the one that needs the most days. Any clique gives a valid lower bound.
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            order.add(i);
+        }
+        order.sort(Comparator.comparingInt((Integer i) -> -adjacent[i].cardinality())
+                .thenComparing(i -> nodes.get(i).getCourseCode()));
+
+        List<Integer> bestClique = null;
+        int bestDays = 0;
+        int bestPerDay = 0;
+        for (int seed : order) {
+            List<Integer> clique = new ArrayList<>();
+            clique.add(seed);
+            BitSet candidates = (BitSet) adjacent[seed].clone();
+            for (int j : order) {
+                if (candidates.get(j)) {
+                    clique.add(j);
+                    candidates.and(adjacent[j]);
+                }
+            }
+            if (clique.size() < 2) {
+                continue;
+            }
+            List<Integer> lengths = new ArrayList<>();
+            for (int i : clique) {
+                lengths.add(requiredSlots.get(nodes.get(i).getCourseCode()));
+            }
+            int perDay = maxClashingExamsPerDay(lengths);
+            int days = ceilDiv(clique.size(), perDay);
+            if (days > bestDays || (days == bestDays && bestClique != null && clique.size() > bestClique.size())) {
+                bestClique = clique;
+                bestDays = days;
+                bestPerDay = perDay;
+            }
+        }
+
+        if (bestClique == null || bestDays <= numberOfDays) {
+            return;
+        }
+        List<String> codes = new ArrayList<>();
+        for (int i : bestClique) {
+            codes.add(nodes.get(i).getCourseCode());
+        }
+        Collections.sort(codes);
+        String shown = codes.size() <= 5
+                ? String.join(", ", codes)
+                : String.join(", ", codes.subList(0, 5)) + " and " + (codes.size() - 5) + " more";
+        report.addProblem(new ConstraintViolation(ConstraintType.CONSECUTIVE_SLOT, null, null, null, 0, 0,
+                codes.size() + " courses (" + shown + ") all share students with each other. With "
+                        + slotsPerDay + " slots per day at most " + bestPerDay + " of them fit in one day "
+                        + "(a free slot is needed between them), so at least " + bestDays
+                        + " days are needed."));
+        report.suggestMinimumDays(bestDays);
+    }
+
+    /**
+     * How many exams that pairwise share students fit in one day: the shortest exams placed
+     * one after another with a free slot in between. Using the shortest ones keeps this an
+     * upper bound, so the resulting minimum number of days is never too high.
+     */
+    private int maxClashingExamsPerDay(List<Integer> lengths) {
+        List<Integer> sorted = new ArrayList<>(lengths);
+        Collections.sort(sorted);
+        int used = 0;
+        int count = 0;
+        for (int length : sorted) {
+            int next = used + (count > 0 ? 1 : 0) + length;
+            if (next > slotsPerDay) {
+                break;
+            }
+            used = next;
+            count++;
+        }
+        return Math.max(count, 1);
     }
 
     /**
