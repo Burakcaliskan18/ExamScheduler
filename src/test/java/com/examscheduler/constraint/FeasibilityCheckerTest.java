@@ -4,6 +4,7 @@ import com.examscheduler.model.Classroom;
 import com.examscheduler.model.Course;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static com.examscheduler.constraint.TestModels.course;
@@ -217,6 +218,74 @@ public class FeasibilityCheckerTest {
         assertTrue(summary.contains("HUGE"), summary);
         assertTrue(summary.contains("slots per day to at least 3"), summary);
         assertTrue(summary.contains("Add classrooms"), summary);
+    }
+
+    // ---------- message wording ----------
+
+    @Test
+    void manyTooLongExamsAreReportedInOneLine() {
+        // 20 courses of 90 minutes, 1 slot of 60 minutes per day: the same problem for every course.
+        List<Course> courses = new ArrayList<>();
+        for (int i = 1; i <= 20; i++) {
+            courses.add(course(String.format("CourseCode_%02d", i), 90, "s" + i));
+        }
+        FeasibilityReport report = new FeasibilityChecker(10, 1, 60).check(courses, twoRooms);
+
+        assertEquals(1, report.getProblems().size(), report.getSummary());
+        String message = report.getProblems().get(0).getMessage();
+        assertEquals("20 courses (CourseCode_01, CourseCode_02, CourseCode_03, CourseCode_04, CourseCode_05"
+                + " and 15 more) need 2 slots (90 minutes), but a day has only 1 slot.", message);
+        assertTrue(report.getSummary().contains("Increase the slots per day to at least 2"), report.getSummary());
+    }
+
+    @Test
+    void differentExamLengthsGetSeparateLines() {
+        FeasibilityReport report = new FeasibilityChecker(5, 1, 60).check(List.of(
+                course("A", 90, "s1"), course("B", 90, "s2"), course("C", 150, "s3")), twoRooms);
+
+        assertEquals(2, report.getProblems().size(), report.getSummary());
+        assertEquals("2 courses (A, B) need 2 slots (90 minutes), but a day has only 1 slot.",
+                report.getProblems().get(0).getMessage());
+        assertEquals("Course C needs 3 slots (150 minutes), but a day has only 1 slot.",
+                report.getProblems().get(1).getMessage());
+        assertEquals("C", report.getProblems().get(1).getCourseCode());
+        assertEquals(3, report.getSuggestedMinimumSlotsPerDay());
+    }
+
+    @Test
+    void oneClashingExamPerDayUsesSingularWording() {
+        // 90-minute exams in 30-minute slots take 3 slots; two of them plus a gap need 7 > 4 slots.
+        FeasibilityReport report = new FeasibilityChecker(2, 4, 30).check(List.of(
+                course("A", 90, "s1"), course("B", 90, "s1"), course("C", 90, "s1")), twoRooms);
+
+        String summary = report.getSummary();
+        assertTrue(summary.contains("only 1 of them fits in one day"), summary);
+        assertFalse(summary.contains("of them fit in"), summary);
+        assertTrue(summary.contains("at least 3 days are needed"), summary);
+    }
+
+    @Test
+    void overloadedStudentsWithTheSameProblemAreGrouped() {
+        // 3 students with the same 3 one-slot exams, 1 day: each has 3 exams but 1 day allows 2.
+        FeasibilityReport report = new FeasibilityChecker(1, 6, 60).check(List.of(
+                course("A", 60, "s1", "s2", "s3"),
+                course("B", 60, "s1", "s2", "s3"),
+                course("C", 60, "s1", "s2", "s3")), twoRooms);
+
+        List<ConstraintViolation> load = report.getProblems().stream()
+                .filter(p -> p.getType() == ConstraintType.MAX_EXAMS_PER_DAY).toList();
+        assertEquals(1, load.size(), report.getSummary());
+        assertEquals("3 students (s1, s2, s3) have 3 exams each, but 1 day allows at most 2"
+                + " (at most 2 exams per day).", load.get(0).getMessage());
+    }
+
+    @Test
+    void singularAndPluralUnitsAreCorrect() {
+        assertEquals("1 slot", FeasibilityChecker.plural(1, "slot"));
+        assertEquals("2 slots", FeasibilityChecker.plural(2, "slot"));
+        assertEquals("1 more problem", FeasibilityChecker.plural(1, "more problem"));
+        assertEquals("A, B", FeasibilityChecker.listed(List.of("A", "B")));
+        assertEquals("1, 2, 3, 4, 5 and 2 more", FeasibilityChecker.listed(List.of("1", "2", "3", "4", "5", "6", "7")));
     }
 
     private static Course bigCourse(String code, int size) {
