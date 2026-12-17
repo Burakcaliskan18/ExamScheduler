@@ -109,41 +109,49 @@
 
                 <TableColumn fx:id="dayColumn"
                              text="Day"
+                             minWidth="50"
                              prefWidth="60"/>
 
                 <TableColumn fx:id="dateColumn"
                              text="Date"
-                             prefWidth="100"/>
+                             minWidth="100"
+                             prefWidth="110"/>
 
                 <TableColumn fx:id="startTimeColumn"
                              text="Start Time"
-                             prefWidth="90"/>
+                             minWidth="85"
+                             prefWidth="95"/>
 
                 <TableColumn fx:id="endTimeColumn"
                              text="End Time"
-                             prefWidth="90"/>
+                             minWidth="85"
+                             prefWidth="95"/>
 
                 <TableColumn fx:id="courseColumn"
                              text="Course"
-                             prefWidth="100"/>
+                             minWidth="135"
+                             prefWidth="180"/>
 
                 <TableColumn fx:id="classroomColumn"
                              text="Classroom"
-                             prefWidth="100"/>
+                             minWidth="135"
+                             prefWidth="160"/>
 
                 <TableColumn fx:id="studentCountColumn"
                              text="Students"
-                             prefWidth="80"/>
+                             minWidth="75"
+                             prefWidth="85"/>
 
             </columns>
 
             <placeholder>
 
-                <Label text="No exam schedule available. Generate a schedule first."
+                <Label text="No results to display."
                        wrapText="true"
                        styleClass="description"/>
 
             </placeholder>
+
 
         </TableView>
 

@@ -4,11 +4,21 @@ import com.examscheduler.data.DataRepository;
 import com.examscheduler.gui.ApplicationState;
 import com.examscheduler.gui.DialogManager;
 
+import com.examscheduler.model.Course;
+import com.examscheduler.model.Classroom;
+import com.examscheduler.scheduling.ExamScheduler;
+import com.examscheduler.scheduling.SchedulingConfig;
+import com.examscheduler.scheduling.SchedulingResult;
+
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TextArea;
+
+import java.util.List;
 
 public class ScheduleController {
 
@@ -58,6 +68,13 @@ public class ScheduleController {
 
     private final DialogManager dialogManager =
             new DialogManager();
+
+    // Scheduling service
+
+    private final ExamScheduler examScheduler =
+            new ExamScheduler();
+
+    private boolean generationInProgress = false;
 
     @FXML
     public void initialize() {
@@ -133,40 +150,268 @@ public class ScheduleController {
 
     public boolean canGenerateSchedule() {
 
-        // Scheduling service integration is pending.
         return hasRequiredInputs()
-                && isSchedulingServiceAvailable();
-    }
-
-    private boolean isSchedulingServiceAvailable() {
-
-        // Will be updated when the scheduling
-        // module is ready for integration.
-        return false;
+                && !generationInProgress;
     }
 
     @FXML
     public void generateSchedule() {
 
-        showGenerationUnavailable();
+        if (!canGenerateSchedule()) {
+
+            showGenerationUnavailable();
+
+            return;
+        }
+
+        if (dataRepository.hasSchedule()) {
+
+            return;
+        }
+
+        startScheduleGeneration();
     }
 
     @FXML
     public void regenerateSchedule() {
 
-        showGenerationUnavailable();
+        if (!canGenerateSchedule()) {
+
+            showGenerationUnavailable();
+
+            return;
+        }
+
+        if (!dataRepository.hasSchedule()) {
+
+            return;
+        }
+
+        boolean confirmed =
+                dialogManager.showConfirmation(
+                        "Regenerate Schedule",
+                        "Generate a new exam schedule?\n"
+                                + "The existing schedule will be "
+                                + "replaced only if generation "
+                                + "is successful."
+                );
+
+        if (confirmed) {
+
+            startScheduleGeneration();
+        }
     }
 
-    public void validateGeneratedSchedule() {
+    // Background scheduling execution
 
-        // Pending schedule validation integration.
-        showGenerationUnavailable();
+    private void startScheduleGeneration() {
+
+        List<Course> courses =
+                List.copyOf(dataRepository.getCourses());
+
+        List<Classroom> classrooms =
+                List.copyOf(dataRepository.getClassrooms());
+
+        SchedulingConfig config =
+                applicationState.getSchedulingConfig();
+
+        Task<SchedulingResult> generationTask =
+                new Task<>() {
+
+                    @Override
+                    protected SchedulingResult call() {
+
+                        return examScheduler.generateSchedule(
+                                courses,
+                                classrooms,
+                                config
+                        );
+                    }
+                };
+
+        generationTask.setOnSucceeded(event -> {
+
+            finishGeneration();
+
+            SchedulingResult result =
+                    generationTask.getValue();
+
+            handleGenerationResult(result);
+        });
+
+        generationTask.setOnFailed(event -> {
+
+            finishGeneration();
+
+            Throwable exception =
+                    generationTask.getException();
+
+            String message =
+                    exception != null
+                            && exception.getMessage() != null
+                            ? exception.getMessage()
+                            : "An unexpected scheduling error occurred.";
+
+            handleGenerationFailure(message);
+        });
+
+        generationTask.setOnCancelled(event -> {
+
+            finishGeneration();
+
+            handleGenerationFailure(
+                    "Schedule generation was cancelled."
+            );
+        });
+
+        generationInProgress = true;
+
+        generationStatusLabel.setText(
+                "Generating exam schedule..."
+        );
+
+        generationResultArea.setText(
+                "Validating inputs and searching "
+                        + "for a valid exam schedule."
+        );
+
+        generationProgressBar.setProgress(
+                ProgressBar.INDETERMINATE_PROGRESS
+        );
+
+        progressLabel.setText("Processing...");
+
+        setNavigationLocked(true);
+
+        updateActionButtons();
+
+        Thread generationThread =
+                new Thread(
+                        generationTask,
+                        "exam-schedule-generation"
+                );
+
+        generationThread.setDaemon(true);
+
+        generationThread.start();
+    }
+
+    private void finishGeneration() {
+
+        generationInProgress = false;
+
+        setNavigationLocked(false);
+    }
+
+    // Prevent input changes during generation
+
+    private void setNavigationLocked(boolean locked) {
+
+        if (generateButton.getScene() == null) {
+
+            return;
+        }
+
+        Parent root =
+                generateButton.getScene().getRoot();
+
+        root.setDisable(locked);
+    }
+
+    // Generation result management
+
+    private void handleGenerationResult(
+            SchedulingResult result) {
+
+        if (result == null) {
+
+            handleGenerationFailure(
+                    "The scheduling service returned no result."
+            );
+
+            return;
+        }
+
+        if (!result.isSuccess()) {
+
+            handleGenerationFailure(
+                    result.getMessage()
+            );
+
+            return;
+        }
+
+        if (result.getScheduledExams().isEmpty()) {
+
+            handleGenerationFailure(
+                    "No exams were returned by "
+                            + "the scheduling service."
+            );
+
+            return;
+        }
+
+        dataRepository.saveSchedule(
+                result.getScheduledExams()
+        );
+
+        displayGeneratedSchedule();
+
+        generationResultArea.setText(
+                result.getMessage()
+                        + "\n\n"
+                        + buildScheduleSummary()
+        );
+
+        dialogManager.showInformation(
+                "Generation Successful",
+                result.getMessage()
+                        + "\n\nScheduled exams: "
+                        + result.getScheduledExams().size()
+                        + "\n\nOpen View Schedule "
+                        + "to inspect the results."
+        );
     }
 
     public void displayGeneratedSchedule() {
 
-        // Pending schedule display integration.
-        showGenerationUnavailable();
+        if (!dataRepository.hasSchedule()) {
+
+            resetGenerationDisplay();
+
+            updateGenerationStatus();
+
+            return;
+        }
+
+        generationStatusLabel.setText(
+                "Exam schedule generated successfully."
+        );
+
+        generationResultArea.setText(
+                buildScheduleSummary()
+        );
+
+        updateProgress(1);
+
+        updateActionButtons();
+    }
+
+    private String buildScheduleSummary() {
+
+        return "Scheduled exams: "
+                + dataRepository.getSchedule().size()
+                + "\nCourses: "
+                + dataRepository.getCourses().size()
+                + "\nStudents in imported data: "
+                + dataRepository.getStudents().size()
+                + "\nAvailable classrooms: "
+                + dataRepository.getClassrooms().size()
+                + "\nConfigured exam days: "
+                + applicationState.getSchedulingConfig()
+                .getNumberOfDays()
+                + "\n\nOpen View Schedule to view "
+                + "and filter the generated results.";
     }
 
     // Generation error handling
@@ -180,25 +425,53 @@ public class ScheduleController {
 
     private void handleGenerationFailure(String message) {
 
-        updateProgress(0);
+        String failureMessage = message;
 
-        generationStatusLabel.setText(
-                "Schedule generation failed."
+        if (dataRepository.hasSchedule()) {
+
+            updateProgress(1);
+
+            generationStatusLabel.setText(
+                    "Generation failed. "
+                            + "Previous schedule preserved."
+            );
+
+            failureMessage +=
+                    "\n\nThe previous exam schedule "
+                            + "has been preserved.";
+
+        } else {
+
+            updateProgress(0);
+
+            generationStatusLabel.setText(
+                    "Schedule generation failed."
+            );
+        }
+
+        generationResultArea.setText(
+                failureMessage
         );
-
-        generationResultArea.setText(message);
 
         updateActionButtons();
 
         dialogManager.showError(
                 "Generation Failed",
-                message
+                failureMessage
         );
     }
 
     private void showGenerationUnavailable() {
 
-        if (!dataRepository.hasRequiredData()) {
+        if (generationInProgress) {
+
+            dialogManager.showWarning(
+                    "Generation in Progress",
+                    "Please wait until the current "
+                            + "generation process is complete."
+            );
+
+        } else if (!dataRepository.hasRequiredData()) {
 
             dialogManager.showWarning(
                     "Missing Input Data",
@@ -213,14 +486,6 @@ public class ScheduleController {
                     "Please complete and save "
                             + "the exam configuration."
             );
-
-        } else {
-
-            dialogManager.showWarning(
-                    "Scheduling Unavailable",
-                    "The scheduling module is not "
-                            + "available yet."
-            );
         }
     }
 
@@ -229,7 +494,9 @@ public class ScheduleController {
     @FXML
     public void clearSchedule() {
 
-        if (!dataRepository.hasSchedule()) {
+        if (generationInProgress
+                || !dataRepository.hasSchedule()) {
+
             return;
         }
 
@@ -290,7 +557,8 @@ public class ScheduleController {
         );
 
         clearScheduleButton.setDisable(
-                !scheduleAvailable
+                generationInProgress
+                        || !scheduleAvailable
         );
     }
 
@@ -300,13 +568,23 @@ public class ScheduleController {
 
         updateInputReadiness();
 
-        if (!dataRepository.hasRequiredData()) {
+        if (generationInProgress) {
+
+            generationStatusLabel.setText(
+                    "Generating exam schedule..."
+            );
+
+        } else if (!dataRepository.hasRequiredData()) {
+
+            resetGenerationDisplay();
 
             generationStatusLabel.setText(
                     "Waiting for required data import."
             );
 
         } else if (!applicationState.hasConfiguration()) {
+
+            resetGenerationDisplay();
 
             generationStatusLabel.setText(
                     "Waiting for exam configuration."
@@ -319,20 +597,14 @@ public class ScheduleController {
             );
 
             generationResultArea.setText(
-                    "Scheduled exams: "
-                            + dataRepository.getSchedule().size()
+                    buildScheduleSummary()
             );
 
             updateProgress(1);
 
-        } else if (!isSchedulingServiceAvailable()) {
-
-            generationStatusLabel.setText(
-                    "All required inputs are ready. "
-                            + "Waiting for scheduling integration."
-            );
-
         } else {
+
+            resetGenerationDisplay();
 
             generationStatusLabel.setText(
                     "Ready to generate the exam schedule."
