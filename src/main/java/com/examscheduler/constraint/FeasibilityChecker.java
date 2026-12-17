@@ -9,6 +9,7 @@ import java.util.BitSet;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -55,13 +56,25 @@ public class FeasibilityChecker {
         List<Integer> capacities = sortedCapacities(classrooms);
 
         Map<String, Integer> requiredSlots = new TreeMap<>(); // courseCode -> slots, only valid courses
+        // Courses with the same problem are reported together in one line, so a message
+        // does not repeat the same sentence for every course.
+        Map<ExamLength, List<String>> tooLong = new LinkedHashMap<>();
+        List<Course> overfull = new ArrayList<>();
+        int totalSeats = 0;
+        for (int c : capacities) {
+            totalSeats += c;
+        }
         for (Course course : courseList) {
-            Integer slots = checkExamLength(course, report);
+            Integer slots = checkExamLength(course, tooLong, report);
             if (slots != null) {
                 requiredSlots.put(course.getCourseCode(), slots);
             }
-            checkRoomCapacity(course, capacities, report);
+            if (studentCount(course) > totalSeats) {
+                overfull.add(course);
+            }
         }
+        reportTooLongExams(tooLong, report);
+        reportOverfullCourses(overfull, totalSeats, report);
         checkStudentLoad(courseList, requiredSlots, report);
         checkRoomTime(courseList, requiredSlots, capacities, report);
         checkClashGroups(courseList, requiredSlots, report);
@@ -70,8 +83,15 @@ public class FeasibilityChecker {
 
     // ---------- rule 1: exam length ----------
 
-    /** Returns the exam's required slots, or null when the course cannot be scheduled at all. */
-    private Integer checkExamLength(Course course, FeasibilityReport report) {
+    /** An exam length that is too long for a day; courses with the same length are grouped. */
+    private record ExamLength(int slots, int minutes) {
+    }
+
+    /**
+     * Returns the exam's required slots, or null when the course cannot be scheduled at all.
+     * Exams that are longer than a day are collected in {@code tooLong} and reported together later.
+     */
+    private Integer checkExamLength(Course course, Map<ExamLength, List<String>> tooLong, FeasibilityReport report) {
         String code = course.getCourseCode();
         int minutes = course.getExamDurationMinutes();
         if (minutes <= 0) {
@@ -81,30 +101,49 @@ public class FeasibilityChecker {
         }
         int slots = duration.calculateRequiredSlots(minutes);
         if (slots > slotsPerDay) {
-            report.addProblem(new ConstraintViolation(ConstraintType.EXAM_DURATION_SLOT, code, null, null, 0, 0,
-                    "Course " + code + " needs " + slots + " slots (" + minutes + " minutes) but a day has only "
-                            + slotsPerDay + " slots."));
-            report.suggestMinimumSlotsPerDay(slots);
+            tooLong.computeIfAbsent(new ExamLength(slots, minutes), k -> new ArrayList<>()).add(code);
             return null;
         }
         return slots;
     }
 
+    private void reportTooLongExams(Map<ExamLength, List<String>> tooLong, FeasibilityReport report) {
+        for (Map.Entry<ExamLength, List<String>> entry : tooLong.entrySet()) {
+            ExamLength length = entry.getKey();
+            List<String> codes = entry.getValue();
+            String need = plural(length.slots(), "slot") + " (" + length.minutes() + " minutes), but a day has only "
+                    + plural(slotsPerDay, "slot") + ".";
+            String message = codes.size() == 1
+                    ? "Course " + codes.get(0) + " needs " + need
+                    : codes.size() + " courses (" + listed(codes) + ") need " + need;
+            report.addProblem(new ConstraintViolation(ConstraintType.EXAM_DURATION_SLOT,
+                    codes.size() == 1 ? codes.get(0) : null, null, null, 0, 0, message));
+            report.suggestMinimumSlotsPerDay(length.slots());
+        }
+    }
+
     // ---------- rule 2: room capacity ----------
 
-    private void checkRoomCapacity(Course course, List<Integer> capacities, FeasibilityReport report) {
-        int students = studentCount(course);
-        int total = 0;
-        for (int c : capacities) {
-            total += c;
+    private void reportOverfullCourses(List<Course> overfull, int totalSeats, FeasibilityReport report) {
+        if (overfull.isEmpty()) {
+            return;
         }
-        if (students > total) {
-            report.addProblem(new ConstraintViolation(ConstraintType.CLASSROOM_CAPACITY, course.getCourseCode(),
-                    null, null, 0, 0,
-                    "Course " + course.getCourseCode() + " has " + students
-                            + " students but all classrooms together seat only " + total + "."));
-            report.markNeedsMoreClassroomCapacity();
+        String message;
+        if (overfull.size() == 1) {
+            Course course = overfull.get(0);
+            message = "Course " + course.getCourseCode() + " has " + plural(studentCount(course), "student")
+                    + ", but all classrooms together seat only " + totalSeats + ".";
+        } else {
+            List<String> described = new ArrayList<>();
+            for (Course course : overfull) {
+                described.add(course.getCourseCode() + ": " + plural(studentCount(course), "student"));
+            }
+            message = overfull.size() + " courses (" + listed(described)
+                    + ") have more students than all classrooms together seat (" + totalSeats + ").";
         }
+        report.addProblem(new ConstraintViolation(ConstraintType.CLASSROOM_CAPACITY,
+                overfull.size() == 1 ? overfull.get(0).getCourseCode() : null, null, null, 0, 0, message));
+        report.markNeedsMoreClassroomCapacity();
     }
 
     // ---------- rule 3: student load ----------
@@ -121,22 +160,38 @@ public class FeasibilityChecker {
                 examsPerStudent.computeIfAbsent(id, k -> new ArrayList<>()).add(slots);
             }
         }
+        // Students with the same exam count and the same limit are reported together.
+        Map<StudentLoad, List<String>> overloaded = new LinkedHashMap<>();
         for (Map.Entry<String, List<Integer>> entry : examsPerStudent.entrySet()) {
             List<Integer> lengths = entry.getValue();
             int perDay = maxExamsPerDayFor(lengths);
-            int capacity = perDay * numberOfDays;
-            if (lengths.size() > capacity) {
-                String reason = perDay < MAX_DAILY_EXAMS
-                        ? " (only 1 exam per day fits, because two exams plus the required free slot need more than "
-                                + slotsPerDay + " slots)"
-                        : " (at most " + MAX_DAILY_EXAMS + " exams per day)";
-                report.addProblem(new ConstraintViolation(ConstraintType.MAX_EXAMS_PER_DAY, null, entry.getKey(),
-                        null, 0, 0,
-                        "Student " + entry.getKey() + " has " + lengths.size() + " exams but " + numberOfDays
-                                + " day(s) allow at most " + capacity + reason + "."));
-                report.suggestMinimumDays(ceilDiv(lengths.size(), perDay));
+            if (lengths.size() > perDay * numberOfDays) {
+                overloaded.computeIfAbsent(new StudentLoad(lengths.size(), perDay), k -> new ArrayList<>())
+                        .add(entry.getKey());
             }
         }
+        for (Map.Entry<StudentLoad, List<String>> entry : overloaded.entrySet()) {
+            StudentLoad load = entry.getKey();
+            List<String> ids = entry.getValue();
+            int capacity = load.perDay() * numberOfDays;
+            String reason = load.perDay() < MAX_DAILY_EXAMS
+                    ? " (only 1 exam per day fits, because two exams plus the required free slot need more than "
+                            + plural(slotsPerDay, "slot") + ")"
+                    : " (at most " + MAX_DAILY_EXAMS + " exams per day)";
+            String limit = (numberOfDays == 1 ? "1 day allows" : numberOfDays + " days allow")
+                    + " at most " + capacity + reason + ".";
+            String message = ids.size() == 1
+                    ? "Student " + ids.get(0) + " has " + load.exams() + " exams, but " + limit
+                    : ids.size() + " students (" + listed(ids) + ") have " + load.exams() + " exams each, but "
+                            + limit;
+            report.addProblem(new ConstraintViolation(ConstraintType.MAX_EXAMS_PER_DAY, null,
+                    ids.size() == 1 ? ids.get(0) : null, null, 0, 0, message));
+            report.suggestMinimumDays(ceilDiv(load.exams(), load.perDay()));
+        }
+    }
+
+    /** How many exams a student has and how many of them fit in one day. */
+    private record StudentLoad(int exams, int perDay) {
     }
 
     /**
@@ -172,9 +227,9 @@ public class FeasibilityChecker {
         long available = perDay * numberOfDays;
         if (needed > available) {
             report.addProblem(new ConstraintViolation(ConstraintType.CLASSROOM_CONFLICT, null, null, null, 0, 0,
-                    "The exams need at least " + needed + " classroom-slots in total but " + capacities.size()
-                            + " classroom(s) x " + numberOfDays + " day(s) x " + slotsPerDay
-                            + " slot(s) offer only " + available + "."));
+                    "The exams need at least " + needed + " classroom-slots in total, but "
+                            + plural(capacities.size(), "classroom") + " x " + plural(numberOfDays, "day") + " x "
+                            + plural(slotsPerDay, "slot") + " offer only " + available + "."));
             report.suggestMinimumDays((int) ceilDiv(needed, perDay));
         }
     }
@@ -261,14 +316,14 @@ public class FeasibilityChecker {
             codes.add(nodes.get(i).getCourseCode());
         }
         Collections.sort(codes);
-        String shown = codes.size() <= 5
-                ? String.join(", ", codes)
-                : String.join(", ", codes.subList(0, 5)) + " and " + (codes.size() - 5) + " more";
+        String perDayText = bestPerDay == 1
+                ? "only 1 of them fits in one day"
+                : "at most " + bestPerDay + " of them fit in one day";
         report.addProblem(new ConstraintViolation(ConstraintType.CONSECUTIVE_SLOT, null, null, null, 0, 0,
-                codes.size() + " courses (" + shown + ") all share students with each other. With "
-                        + slotsPerDay + " slots per day at most " + bestPerDay + " of them fit in one day "
-                        + "(a free slot is needed between them), so at least " + bestDays
-                        + " days are needed."));
+                codes.size() + " courses (" + listed(codes) + ") all share students with each other. With "
+                        + plural(slotsPerDay, "slot") + " per day, " + perDayText
+                        + " (a free slot is needed between them), so at least " + plural(bestDays, "day")
+                        + " are needed."));
         report.suggestMinimumDays(bestDays);
     }
 
@@ -339,6 +394,19 @@ public class FeasibilityChecker {
 
     private static int studentCount(Course course) {
         return studentIds(course).size();
+    }
+
+    /** "1 slot", "2 slots". */
+    static String plural(long count, String word) {
+        return count + " " + word + (count == 1 ? "" : "s");
+    }
+
+    /** The first five items, then "and N more": keeps messages short for large groups. */
+    static String listed(List<String> items) {
+        if (items.size() <= 5) {
+            return String.join(", ", items);
+        }
+        return String.join(", ", items.subList(0, 5)) + " and " + (items.size() - 5) + " more";
     }
 
     private static int ceilDiv(int a, int b) {
