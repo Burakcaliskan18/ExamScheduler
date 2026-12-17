@@ -66,9 +66,6 @@ public class ScheduleController {
     private Button generateButton;
 
     @FXML
-    private Button regenerateButton;
-
-    @FXML
     private Button clearScheduleButton;
 
     // Shared application state
@@ -183,36 +180,6 @@ public class ScheduleController {
         }
 
         startScheduleGeneration();
-    }
-
-    @FXML
-    public void regenerateSchedule() {
-
-        if (!canGenerateSchedule()) {
-
-            showGenerationUnavailable();
-
-            return;
-        }
-
-        if (!dataRepository.hasSchedule()) {
-
-            return;
-        }
-
-        boolean confirmed =
-                dialogManager.showConfirmation(
-                        "Regenerate Schedule",
-                        "Generate a new exam schedule?\n"
-                                + "The existing schedule will be "
-                                + "replaced only if generation "
-                                + "is successful."
-                );
-
-        if (confirmed) {
-
-            startScheduleGeneration();
-        }
     }
 
     // Background scheduling execution
@@ -627,11 +594,6 @@ public class ScheduleController {
         generateButton.setDisable(
                 !canGenerateSchedule()
                         || scheduleAvailable
-        );
-
-        regenerateButton.setDisable(
-                !canGenerateSchedule()
-                        || !scheduleAvailable
         );
 
         clearScheduleButton.setDisable(

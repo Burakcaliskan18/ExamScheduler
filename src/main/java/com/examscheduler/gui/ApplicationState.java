@@ -44,6 +44,24 @@ public final class ApplicationState {
     }
 
     // Configuration management
+    public boolean isConfigurationChanged(
+            SchedulingConfig schedulingConfig,
+            LocalDate startDate,
+            LocalTime dailyStartTime) {
+
+        return !hasConfiguration()
+                || this.schedulingConfig.getNumberOfDays()
+                != schedulingConfig.getNumberOfDays()
+                || this.schedulingConfig.getSlotsPerDay()
+                != schedulingConfig.getSlotsPerDay()
+                || this.schedulingConfig.getSlotDurationMinutes()
+                != schedulingConfig.getSlotDurationMinutes()
+                || !Objects.equals(this.startDate, startDate)
+                || !Objects.equals(
+                this.dailyStartTime,
+                dailyStartTime
+        );
+    }
 
     public void saveConfiguration(
             SchedulingConfig schedulingConfig,
@@ -55,16 +73,10 @@ public final class ApplicationState {
         Objects.requireNonNull(dailyStartTime);
 
         boolean configurationChanged =
-                !hasConfiguration()
-                        || this.schedulingConfig.getNumberOfDays()
-                        != schedulingConfig.getNumberOfDays()
-                        || this.schedulingConfig.getSlotsPerDay()
-                        != schedulingConfig.getSlotsPerDay()
-                        || this.schedulingConfig.getSlotDurationMinutes()
-                        != schedulingConfig.getSlotDurationMinutes()
-                        || !Objects.equals(this.startDate, startDate)
-                        || !Objects.equals(
-                        this.dailyStartTime, dailyStartTime
+                isConfigurationChanged(
+                        schedulingConfig,
+                        startDate,
+                        dailyStartTime
                 );
 
         this.schedulingConfig = schedulingConfig;

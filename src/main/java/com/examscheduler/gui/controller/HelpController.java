@@ -158,6 +158,12 @@ public class HelpController {
 
                 Changing or resetting the saved configuration
                 invalidates any previously generated schedule.
+                       
+                If a schedule exists, the application asks
+                for confirmation before clearing it.
+                        
+                Click OK to continue or Cancel to keep
+                the current schedule and saved configuration.
 
                 Imported course and classroom data is preserved.
                 """
@@ -184,10 +190,14 @@ public class HelpController {
                 Classroom allocation, student assignments
                 and mandatory constraint validation are
                 performed during schedule generation.
-    
-                Use Regenerate to generate a new schedule.
-                The previous schedule is replaced only
-                after successful generation.
+   
+                To generate a new schedule using the same
+                configuration, clear the current schedule
+                and click Generate Schedule again.
+                       
+                To use different settings, update and save
+                the exam configuration before generating
+                a new schedule.
     
                 Use Clear Schedule to remove the generated
                 schedule without deleting imported data
@@ -232,8 +242,8 @@ public class HelpController {
                 Wait until the scheduling process stops safely
                 before starting another operation.
                         
-                If regeneration is cancelled or unsuccessful,
-                the previous exam schedule is preserved.
+                If generation is cancelled or unsuccessful,
+                you can try again using Generate Schedule.       
                         
                         
                 GENERATION RESULTS
@@ -327,8 +337,9 @@ public class HelpController {
                 Check whether the required data has been
                 imported and the configuration has been saved.
     
-                If a schedule already exists, use Regenerate
-                or Clear Schedule.
+                If a schedule already exists, use Clear
+                Schedule or change and save the exam
+                configuration to enable Generate Schedule.
     
                 GENERATION IN PROGRESS
     

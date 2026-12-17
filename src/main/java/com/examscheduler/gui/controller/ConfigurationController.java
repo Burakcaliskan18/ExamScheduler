@@ -196,6 +196,32 @@ public class ConfigurationController {
                             slotsPerDay,
                             slotDuration
                     );
+            // Ask for confirmation before invalidating
+            // an existing exam schedule.
+            if (applicationState.getDataRepository().hasSchedule()
+                    && applicationState.isConfigurationChanged(
+                    schedulingConfig,
+                    startDate,
+                    dailyStartTime
+            )) {
+
+                boolean confirmed =
+                        dialogManager.showConfirmation(
+                                "Configuration Change",
+                                "Changing the configuration will clear "
+                                        + "the current exam schedule.\n\n"
+                                        + "You will need to generate a new "
+                                        + "schedule.\n\n"
+                                        + "Do you want to continue?"
+                        );
+
+                if (!confirmed) {
+
+                    loadConfiguration();
+
+                    return;
+                }
+            }
 
             // Save the validated configuration
             // to the shared application state
@@ -301,6 +327,23 @@ public class ConfigurationController {
 
     @FXML
     public void resetConfiguration() {
+
+        // Confirm before clearing an existing schedule.
+        if (applicationState.getDataRepository().hasSchedule()) {
+
+            boolean confirmed =
+                    dialogManager.showConfirmation(
+                            "Reset Configuration",
+                            "Resetting the configuration will clear "
+                                    + "the saved settings and the "
+                                    + "current exam schedule.\n\n"
+                                    + "Do you want to continue?"
+                    );
+
+            if (!confirmed) {
+                return;
+            }
+        }
 
         // Clear the shared saved configuration
         applicationState.clearConfiguration();
