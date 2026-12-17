@@ -114,41 +114,68 @@ public class HelpController {
     }
 
     // Schedule generation and viewing instructions
-
     public void showSchedulingInstructions() {
 
         dialogManager.showInformation(
                 "Scheduling Instructions",
                 """
                 Before generating an exam schedule:
-
+    
                 1. Successfully import the required CSV data.
                 2. Complete and save the exam configuration.
                 3. Check the Input Readiness section.
-
-                Once scheduling is available, use Generate Schedule
-                to create a schedule.
-
+                4. Click Generate Schedule.
+    
+                The application checks input feasibility and
+                searches for a schedule using Greedy and,
+                when necessary, Backtracking algorithms.
+    
+                Classroom allocation, student assignments
+                and mandatory constraint validation are
+                performed during schedule generation.
+    
                 Use Regenerate to generate a new schedule.
-
-                Use Clear Schedule to remove the generated schedule
-                without deleting imported data or configuration.
-
+                The previous schedule is replaced only
+                after successful generation.
+    
+                Use Clear Schedule to remove the generated
+                schedule without deleting imported data
+                or configuration.
+    
                 VIEWING RESULTS
-
-                The View Schedule screen supports the following
-                filter types:
-
+    
+                Open View Schedule to display the generated
+                exam schedule.
+    
+                Available filters:
+    
                 - Student ID
                 - Course Code
                 - Classroom ID
                 - Exam Day
-
-                Search and schedule display functions require
-                a generated schedule and an available query module.
+    
+                Select a filter, enter a value and click Search.
+    
+                Show All:
+                Displays the full exam schedule.
+    
+                Refresh:
+                Reloads results using the current filter
+                and search value.
+    
+                Reset Filters:
+                Clears filters and displays the full schedule.
+    
+                Clear Results:
+                Clears displayed results without deleting
+                the generated schedule.
+    
+                Search and display functions require a
+                generated schedule and saved configuration.
                 """
         );
     }
+
 
     // Mandatory scheduling constraints
 
@@ -190,52 +217,77 @@ public class HelpController {
     }
 
     // Common problems and solutions
-
     public void showTroubleshooting() {
 
         dialogManager.showInformation(
                 "Troubleshooting",
                 """
                 IMPORT BUTTON IS DISABLED
-
+    
                 Make sure both required CSV files are selected
                 and all selected files are accessible.
-
+    
                 IMPORT FAILED
-
+    
                 Check the CSV format, course codes, student IDs
                 and classroom capacities.
-
+    
                 Correct the source files and try again.
-
+    
                 CONFIGURATION COULD NOT BE SAVED
-
+    
                 Check that all required fields are completed,
                 numerical values are positive and the daily
                 time range is valid.
-
+    
                 GENERATE BUTTON IS DISABLED
-
-                Check whether the required data has been imported
-                and the exam configuration has been saved.
-
-                Schedule generation also requires an available
-                scheduling module.
-
+    
+                Check whether the required data has been
+                imported and the configuration has been saved.
+    
+                If a schedule already exists, use Regenerate
+                or Clear Schedule.
+    
+                GENERATION IN PROGRESS
+    
+                Wait until the scheduling process is complete.
+    
+                Navigation and input changes are temporarily
+                disabled during generation.
+    
                 NO VALID SCHEDULE FOUND
-
-                Consider increasing the number of exam days
-                or available time slots.
-
-                SEARCH BUTTON IS DISABLED
-
-                A generated schedule, an available query module,
-                a filter type and a search value are required.
-
+    
+                Review the generation error message.
+    
+                Consider increasing the number of exam days,
+                available time slots or classroom resources.
+    
                 Mandatory constraints must remain satisfied.
+    
+                SEARCH BUTTON IS DISABLED
+    
+                Make sure a schedule has been generated,
+                configuration is available, a filter type
+                is selected and a search value is entered.
+    
+                NO RESULTS FOUND
+    
+                Check the entered student ID, course code,
+                classroom ID or exam day.
+    
+                Use Show All to inspect the complete schedule.
+    
+                SCHEDULE IS NO LONGER AVAILABLE
+    
+                Successfully reimporting data or changing
+                the saved configuration invalidates the
+                previously generated schedule.
+    
+                Generate a new schedule using the updated inputs.
                 """
         );
     }
+
 
     // Application information
 
