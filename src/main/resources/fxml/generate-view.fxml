@@ -123,11 +123,6 @@
                         onAction="#generateSchedule"
                         disable="true"/>
 
-                <Button fx:id="regenerateButton"
-                        text="Regenerate"
-                        onAction="#regenerateSchedule"
-                        disable="true"/>
-
                 <Button fx:id="clearScheduleButton"
                         text="Clear Schedule"
                         onAction="#clearSchedule"
