@@ -1,3 +1,4 @@
+
 package com.examscheduler.scheduling;
 
 import com.examscheduler.model.*;
@@ -17,6 +18,47 @@ public class GreedyScheduler implements SchedulingAlgorithm {
 
         if (problem != null) {
             return failure(problem);
+        }
+
+        return runGreedy(
+                sortCourses(courses),
+                classrooms,
+                config,
+                0L,
+                "Greedy"
+        );
+    }
+
+    SchedulingResult scheduleInOrder(
+            List<Course> courses,
+            List<Classroom> classrooms,
+            SchedulingConfig config,
+            long deadline) {
+
+        String problem = inputProblem(courses, classrooms, config);
+
+        if (problem != null) {
+            return failure(problem);
+        }
+
+        return runGreedy(
+                courses,
+                classrooms,
+                config,
+                deadline,
+                "Randomized Greedy"
+        );
+    }
+
+    private SchedulingResult runGreedy(
+            List<Course> courses,
+            List<Classroom> classrooms,
+            SchedulingConfig config,
+            long deadline,
+            String algorithm) {
+
+        if (shouldStop(deadline)) {
+            return stoppedResult();
         }
 
         ScheduleState state = new ScheduleState();
@@ -39,27 +81,44 @@ public class GreedyScheduler implements SchedulingAlgorithm {
 
         StudentAllocator students = new StudentAllocator();
 
-        for (Course course : sortCourses(courses)) {
+        for (Course course : courses) {
+
+            if (shouldStop(deadline)) {
+                return stoppedResult();
+            }
 
             Optional<Exam> placement = findFeasiblePlacement(
-                    course, state, config, validator,
-                    duration, rooms, students);
+                    course,
+                    state,
+                    config,
+                    validator,
+                    duration,
+                    rooms,
+                    students,
+                    deadline);
+
+            if (shouldStop(deadline)) {
+                return stoppedResult();
+            }
 
             if (placement.isEmpty()) {
-                return failure("Greedy could not place "
+                return failure(algorithm + " could not place "
                         + course.getCourseCode() + ".");
             }
 
             placeExam(placement.get(), state, rooms);
         }
 
-        return finish(state, validator, "Greedy");
+        if (shouldStop(deadline)) {
+            return stoppedResult();
+        }
+
+        return finish(state, validator, algorithm);
     }
 
     static List<Course> sortCourses(List<Course> courses) {
 
         List<Course> sorted = new ArrayList<>(courses);
-
         Map<Course, Integer> conflictDegrees = new HashMap<>();
 
         for (Course course : courses) {
@@ -76,12 +135,10 @@ public class GreedyScheduler implements SchedulingAlgorithm {
 
                 if (haveCommonStudent(first, second)) {
 
-                    conflictDegrees.put(
-                            first,
+                    conflictDegrees.put(first,
                             conflictDegrees.get(first) + 1);
 
-                    conflictDegrees.put(
-                            second,
+                    conflictDegrees.put(second,
                             conflictDegrees.get(second) + 1);
                 }
             }
@@ -93,12 +150,10 @@ public class GreedyScheduler implements SchedulingAlgorithm {
                         .reversed()
                         .thenComparing(
                                 Comparator.comparingInt(
-                                                Course::getStudentCount)
-                                        .reversed())
+                                        Course::getStudentCount).reversed())
                         .thenComparing(
                                 Comparator.comparingInt(
-                                                Course::getExamDurationMinutes)
-                                        .reversed())
+                                        Course::getExamDurationMinutes).reversed())
                         .thenComparing(Course::getCourseCode));
 
         return sorted;
@@ -159,7 +214,8 @@ public class GreedyScheduler implements SchedulingAlgorithm {
             ScheduleValidator validator,
             ExamDurationSlotConstraint durationConstraint,
             ClassroomAllocator classroomAllocator,
-            StudentAllocator studentAllocator) {
+            StudentAllocator studentAllocator,
+            long deadline) {
 
         int required = durationConstraint.calculateRequiredSlots(
                 course.getExamDurationMinutes());
@@ -167,6 +223,10 @@ public class GreedyScheduler implements SchedulingAlgorithm {
         List<Exam> existing = state.getScheduledExams();
 
         for (TimeSlot slot : generateCandidateSlots(required, config)) {
+
+            if (shouldStop(deadline)) {
+                return Optional.empty();
+            }
 
             Exam exam = new Exam(course, required);
 
@@ -198,6 +258,22 @@ public class GreedyScheduler implements SchedulingAlgorithm {
         }
 
         return Optional.empty();
+    }
+
+    private boolean shouldStop(long deadline) {
+
+        return Thread.currentThread().isInterrupted()
+                || (deadline != 0L
+                && System.nanoTime() - deadline >= 0);
+    }
+
+    private SchedulingResult stoppedResult() {
+
+        if (Thread.currentThread().isInterrupted()) {
+            return failure("Schedule generation was cancelled.");
+        }
+
+        return failure("Greedy retry timed out.");
     }
 
     static void placeExam(
@@ -266,9 +342,19 @@ public class GreedyScheduler implements SchedulingAlgorithm {
 
         for (Course course : courses) {
 
-            if (course == null || !course.isValid()) {
-                return "Every course must have a valid code, "
-                        + "positive duration and registered students.";
+            if (course == null) {
+                return "Course list must not contain null.";
+            }
+
+            if (course.getStudentCount() == 0) {
+                return "Course " + course.getCourseCode()
+                        + " has no registered students.";
+            }
+
+            if (!course.isValid()) {
+                return "Invalid course: " + course.getCourseCode()
+                        + ". A valid code and positive exam duration "
+                        + "are required.";
             }
 
             if (!codes.add(course.getCourseCode())) {
