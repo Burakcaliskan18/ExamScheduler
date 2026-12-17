@@ -35,6 +35,8 @@ import java.util.Optional;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
+import javafx.scene.control.TableCell;
+import javafx.scene.control.Tooltip;
 
 public class ScheduleQueryController {
 
@@ -176,7 +178,38 @@ public class ScheduleQueryController {
         );
 
         scheduleTable.setEditable(false);
+        scheduleTable.setColumnResizePolicy(
+                TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN
+        );
+
+        configureTextColumn(courseColumn);
+        configureTextColumn(classroomColumn);
     }
+
+    private void configureTextColumn(
+            TableColumn<ScheduleTableRow, String> column) {
+
+        column.setCellFactory(tableColumn -> new TableCell<>() {
+
+            @Override
+            protected void updateItem(String item, boolean empty) {
+
+                super.updateItem(item, empty);
+
+                if (empty || item == null) {
+
+                    setText(null);
+                    setTooltip(null);
+
+                } else {
+
+                    setText(item);
+                    setTooltip(new Tooltip(item));
+                }
+            }
+        });
+    }
+
 
 
 // Schedule table row conversion
