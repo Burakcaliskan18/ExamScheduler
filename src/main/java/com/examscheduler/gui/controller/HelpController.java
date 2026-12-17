@@ -34,52 +34,103 @@ public class HelpController {
     }
 
     // CSV import instructions
-
     public void showImportInstructions() {
 
         dialogManager.showInformation(
                 "Import Instructions",
                 """
-                REQUIRED FILES
-
-                - Course Registrations:
-                  Course codes and registered students.
-
-                - Classroom Capacities:
-                  Classroom IDs and seating capacities.
-
-                OPTIONAL FILES
-
-                - Course List:
-                  Additional course definitions.
-
-                - Student List:
-                  Student IDs for registration validation.
-
+                REQUIRED CSV FILES
+    
+                1. Course Registrations (attendance.csv)
+    
+                Write each course code on a separate line,
+                followed by its registered student IDs in
+                square brackets, separated by commas.
+    
+                Example:
+    
+                CourseCode_01
+                ['Std_ID_170', 'Std_ID_077']
+    
+                CourseCode_02
+                ['Std_ID_097', 'Std_ID_202']
+    
+    
+                2. Classroom Capacities (classrooms.csv)
+    
+                Write one classroom per line.
+                Separate the classroom ID and its seating
+                capacity using a semicolon (;).
+    
+                Example:
+    
+                ALL OF THE CLASSROOMS; AND THEIR CAPACITIES IN THE SYSTEM
+                Classroom_01;40
+                Classroom_02;40
+    
+    
+                OPTIONAL CSV FILES
+    
+                3. Course List (courses.csv)
+    
+                Write one course code per line.
+    
+                Example:
+    
+                ALL OF THE COURSES IN THE SYSTEM
+                CourseCode_01
+                CourseCode_02
+    
+    
+                4. Student List (students.csv)
+    
+                Write one student ID per line.
+    
+                Example:
+    
+                ALL OF THE STUDENTS IN THE SYSTEM
+                Std_ID_170
+                Std_ID_077
+                Std_ID_097
+                Std_ID_202
+    
+    
+                FILE FORMAT GUIDELINES
+    
+                - Save all input files with the .csv extension.
+                - Follow the structure shown in the examples.
+                - Use consistent course codes and student IDs
+                  across all files.
+                - Classroom capacities must be positive integers.
+                - Both required files must be selected.
+                - Course List and Student List are optional.
+    
+    
                 DATA MANAGEMENT
-
+    
                 Import Data:
                 Loads the selected CSV files.
-
+    
                 Reimport Data:
                 Replaces existing data after successful validation
                 and clears the previously generated schedule.
-
+    
                 Remove:
                 Removes an optional file from the selection.
-
+    
                 Clear Selection:
                 Clears file selections without deleting
                 previously imported data.
-
+    
                 Clear Imported Data:
                 Removes imported data and the generated schedule.
-
+    
                 If an import fails during file validation,
                 previously imported data is preserved.
                 """
         );
     }
+
 
     // Exam configuration instructions
 
