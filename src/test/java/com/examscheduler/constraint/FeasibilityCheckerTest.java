@@ -54,8 +54,15 @@ public class FeasibilityCheckerTest {
 
     @Test
     void invalidDurationIsReported() {
+        // The real Course refuses non-positive durations, so simulate bad data reaching the checker.
+        Course bad = new Course("BAD", 60) {
+            @Override
+            public int getExamDurationMinutes() {
+                return 0;
+            }
+        };
         FeasibilityReport report = new FeasibilityChecker(2, 4, 60)
-                .check(List.of(course("BAD", 0, "s1")), twoRooms);
+                .check(List.of(bad), twoRooms);
         assertFalse(report.isFeasible());
         assertEquals("BAD", report.getProblems().get(0).getCourseCode());
     }
@@ -154,6 +161,42 @@ public class FeasibilityCheckerTest {
         assertEquals(2, FeasibilityChecker.minimumRooms(41, caps));
         assertEquals(3, FeasibilityChecker.minimumRooms(85, caps));
         assertEquals(-1, FeasibilityChecker.minimumRooms(86, caps));
+    }
+
+    // ---------- rule 5: clash groups ----------
+
+    @Test
+    void clashGroupWithoutACommonStudentIsStillDetected() {
+        // A, B, C pairwise share a student, but no student takes all three,
+        // so rules 1-4 see no problem. 4 slots fit only 2 of them per day (1 + gap + 1).
+        List<Course> courses = List.of(
+                course("A", 60, "s1", "s2"), course("B", 60, "s2", "s3"), course("C", 60, "s1", "s3"));
+        FeasibilityReport oneDay = new FeasibilityChecker(1, 4, 60).check(courses, twoRooms);
+        assertFalse(oneDay.isFeasible());
+        assertEquals(ConstraintType.CONSECUTIVE_SLOT, oneDay.getProblems().get(0).getType());
+        assertEquals(2, oneDay.getSuggestedMinimumDays());
+        assertTrue(oneDay.getProblems().get(0).getMessage().contains("3 courses (A, B, C)"));
+
+        assertTrue(new FeasibilityChecker(2, 4, 60).check(courses, twoRooms).isFeasible());
+        // 5 slots: 1 + gap + 1 + gap + 1 fits all three in one day
+        assertTrue(new FeasibilityChecker(1, 5, 60).check(courses, twoRooms).isFeasible());
+    }
+
+    @Test
+    void coursesWithoutSharedStudentsDoNotFormAGroup() {
+        List<Course> courses = List.of(course("A", 60, "s1"), course("B", 60, "s2"), course("C", 60, "s3"));
+        assertTrue(new FeasibilityChecker(1, 1, 60).check(courses, List.of(room("R1", 10), room("R2", 10),
+                room("R3", 10))).isFeasible());
+    }
+
+    @Test
+    void longExamsInAClashGroupNeedOneDayEach() {
+        // 2-slot exams in 4-slot days: 2 + gap + 2 = 5 > 4, so one per day
+        List<Course> courses = List.of(
+                course("A", 120, "s1", "s2"), course("B", 120, "s2", "s3"), course("C", 120, "s1", "s3"));
+        FeasibilityReport report = new FeasibilityChecker(2, 4, 60).check(courses, twoRooms);
+        assertFalse(report.isFeasible());
+        assertEquals(3, report.getSuggestedMinimumDays());
     }
 
     // ---------- settings and summary ----------
