@@ -1,4 +1,3 @@
-
 package com.examscheduler.allocation;
 
 import com.examscheduler.model.Classroom;
@@ -10,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
+import java.util.ArrayList;
+import java.util.Iterator;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -59,6 +60,21 @@ class ClassroomAllocatorTest {
         }
 
         return course;
+    }
+
+    /**
+     * Collects lazily generated combinations for unit testing.
+     */
+    private List<List<Classroom>> collectCombinations(
+            Iterable<List<Classroom>> combinations) {
+
+        List<List<Classroom>> result = new ArrayList<>();
+
+        for (List<Classroom> combination : combinations) {
+            result.add(combination);
+        }
+
+        return result;
     }
 
     // Classroom availability tests
@@ -150,8 +166,9 @@ class ClassroomAllocatorTest {
         Course course = createCourse("CE101", 45);
 
         List<List<Classroom>> combinations =
-                allocator.findFeasibleCombinations(course, 1, 1, 1);
-
+                collectCombinations(
+                        allocator.findFeasibleCombinations(course, 1, 1, 1)
+                );
         assertEquals(2, combinations.size());
 
         assertTrue(combinations.stream().anyMatch(
@@ -171,7 +188,7 @@ class ClassroomAllocatorTest {
         Course course = createCourse("CE101", 15);
 
         List<List<Classroom>> combinations =
-                allocator.findFeasibleCombinations(course, 1, 1, 1);
+                collectCombinations(allocator.findFeasibleCombinations(course, 1, 1, 1));
 
         assertEquals(3, combinations.size());
 
@@ -187,7 +204,7 @@ class ClassroomAllocatorTest {
         occupancy.reserve("C103", 1, 1, 1);
 
         List<List<Classroom>> combinations =
-                allocator.findFeasibleCombinations(course, 1, 1, 1);
+                collectCombinations(allocator.findFeasibleCombinations(course, 1, 1, 1));
 
         assertEquals(1, combinations.size());
         assertEquals(2, combinations.get(0).size());
@@ -201,7 +218,7 @@ class ClassroomAllocatorTest {
         Course course = createCourse("CE101", 130);
 
         List<List<Classroom>> combinations =
-                allocator.findFeasibleCombinations(course, 1, 1, 1);
+                collectCombinations(allocator.findFeasibleCombinations(course, 1, 1, 1));
 
         assertTrue(combinations.isEmpty());
     }
@@ -210,7 +227,7 @@ class ClassroomAllocatorTest {
     void combinationSearchDoesNotReserveClassrooms() {
         Course course = createCourse("CE101", 45);
 
-        allocator.findFeasibleCombinations(course, 1, 1, 2);
+        collectCombinations(allocator.findFeasibleCombinations(course, 1, 1, 2));
 
         assertTrue(occupancy.isAvailable("C101", 1, 1, 2));
         assertTrue(occupancy.isAvailable("C102", 1, 1, 2));
@@ -233,7 +250,7 @@ class ClassroomAllocatorTest {
         // Undo the unsuitable classroom selection.
         allocator.releaseClassrooms(List.of(classroom3), 1, 1, 1);
 
-        List<List<Classroom>> alternatives =
+        Iterable<List<Classroom>> alternatives =
                 allocator.findFeasibleCombinations(courseA, 1, 1, 1);
 
         boolean bothExamsFit = false;
@@ -320,8 +337,8 @@ class ClassroomAllocatorTest {
         long deadline = System.nanoTime() - TimeUnit.SECONDS.toNanos(1);
 
         List<List<Classroom>> combinations =
-                allocator.findFeasibleCombinations(
-                        course, 1, 1, 1, deadline);
+                collectCombinations(allocator.findFeasibleCombinations(
+                        course, 1, 1, 1, deadline));
 
         assertTrue(combinations.isEmpty());
     }
@@ -333,11 +350,11 @@ class ClassroomAllocatorTest {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(25);
 
         List<List<Classroom>> expected =
-                allocator.findFeasibleCombinations(course, 1, 1, 1);
+                collectCombinations(allocator.findFeasibleCombinations(course, 1, 1, 1));
 
         List<List<Classroom>> actual =
-                allocator.findFeasibleCombinations(
-                        course, 1, 1, 1, deadline);
+                collectCombinations(allocator.findFeasibleCombinations(
+                        course, 1, 1, 1, deadline));
 
         assertEquals(expected, actual);
     }
@@ -348,11 +365,57 @@ class ClassroomAllocatorTest {
 
         long deadline = System.nanoTime() - TimeUnit.SECONDS.toNanos(1);
 
-        allocator.findFeasibleCombinations(
-                course, 1, 1, 2, deadline);
+        collectCombinations(allocator.findFeasibleCombinations(
+                course, 1, 1, 2, deadline));
 
         assertTrue(occupancy.isAvailable("C101", 1, 1, 2));
         assertTrue(occupancy.isAvailable("C102", 1, 1, 2));
         assertTrue(occupancy.isAvailable("C103", 1, 1, 2));
+    }
+    @Test
+    void singleRoomCombinationIsGeneratedFirst() {
+        Course course = createCourse("CE101", 45);
+        Iterator<List<Classroom>> iterator =
+                allocator.findFeasibleCombinations(course, 1, 1, 1).iterator();
+
+        assertTrue(iterator.hasNext());
+        assertEquals(List.of(classroom3), iterator.next());
+    }
+
+    @Test
+    void largeCombinationSearchGeneratesFirstResultQuickly() {
+        List<Classroom> classrooms = new ArrayList<>();
+        for (int i = 1; i <= 30; i++) {
+            classrooms.add(new Classroom("ROOM" + i, 10));
+        }
+
+        ClassroomOccupancy largeOccupancy =
+                new ClassroomOccupancy(classrooms, 3, 5);
+        ClassroomAllocator largeAllocator =
+                new ClassroomAllocator(classrooms, largeOccupancy);
+        Course course = createCourse("CE101", 100);
+
+        assertTimeoutPreemptively(java.time.Duration.ofSeconds(2), () -> {
+            Iterator<List<Classroom>> iterator = largeAllocator
+                    .findFeasibleCombinations(course, 1, 1, 1).iterator();
+            assertTrue(iterator.hasNext());
+            List<Classroom> first = iterator.next();
+            assertEquals(10, first.size());
+            assertEquals(100, first.stream().mapToInt(Classroom::getCapacity).sum());
+        });
+    }
+
+    @Test
+    void interruptedThreadStopsCombinationGeneration() {
+        Course course = createCourse("CE101", 45);
+        Iterator<List<Classroom>> iterator =
+                allocator.findFeasibleCombinations(course, 1, 1, 1).iterator();
+
+        Thread.currentThread().interrupt();
+        try {
+            assertFalse(iterator.hasNext());
+        } finally {
+            Thread.interrupted();
+        }
     }
 }

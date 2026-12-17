@@ -9,6 +9,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.Iterator;
+import java.util.NoSuchElementException;
 /**
  * Finds feasible classroom allocations and manages
  * classroom reservations during exam scheduling.
@@ -116,7 +118,7 @@ public class ClassroomAllocator {
     /**
      * Finds feasible classroom combinations without a time limit.
      */
-    public List<List<Classroom>> findFeasibleCombinations(
+    public Iterable<List<Classroom>> findFeasibleCombinations(
             Course course, int day, int startSlot, int endSlot) {
 
         return findFeasibleCombinations(
@@ -124,9 +126,10 @@ public class ClassroomAllocator {
     }
 
     /**
-     * Finds alternative feasible classroom combinations
-     * for the backtracking scheduler.
+     * Generates feasible classroom combinations lazily,
+     * without storing all combinations in memory.
      *
+     * Combinations with fewer classrooms are explored first.
      * This method does not modify classroom occupancy.
      *
      * @param course the course requiring classrooms
@@ -135,17 +138,14 @@ public class ClassroomAllocator {
      * @param endSlot the last exam slot, inclusive
      * @param deadline the deadline in nanoseconds,
      *                 or 0L for no time limit
-     * @return feasible classroom combinations found
-     *         before the deadline
+     * @return an iterable of feasible classroom combinations
      */
-    public List<List<Classroom>> findFeasibleCombinations(
+    public Iterable<List<Classroom>> findFeasibleCombinations(
             Course course, int day, int startSlot, int endSlot,
             long deadline) {
 
-        List<List<Classroom>> combinations = new ArrayList<>();
-
-        if (deadline != 0L && System.nanoTime() - deadline >= 0) {
-            return combinations;
+        if (shouldStop(deadline)) {
+            return List.of();
         }
 
         List<Classroom> availableClassrooms =
@@ -153,116 +153,187 @@ public class ClassroomAllocator {
 
         int requiredCapacity = course.getStudentCount();
 
-        if (calculateTotalCapacity(availableClassrooms)
-                < requiredCapacity) {
-            return combinations;
+        if (requiredCapacity == 0) {
+            return List.of(List.of());
         }
 
-        // Explore smaller classrooms first.
+        if (calculateTotalCapacity(availableClassrooms)
+                < requiredCapacity) {
+            return List.of();
+        }
+
         availableClassrooms.sort(
                 Comparator.comparingInt(Classroom::getCapacity)
         );
 
-        generateCombinations(
+        return () -> new CombinationIterator(
                 availableClassrooms,
-                0,
                 requiredCapacity,
-                0,
-                calculateTotalCapacity(availableClassrooms),
-                new ArrayList<>(),
-                combinations,
                 deadline
         );
-
-        return combinations;
     }
 
-
+    /**
+     * Checks whether combination generation should stop.
+     */
+    private boolean shouldStop(long deadline) {
+        return Thread.currentThread().isInterrupted()
+                || (deadline != 0L
+                && System.nanoTime() - deadline >= 0);
+    }
 
     /**
-     * Recursively generates feasible classroom combinations.
-     *
-     * @param availableClassrooms the available classrooms
-     * @param index the next classroom index
-     * @param requiredCapacity the required exam capacity
-     * @param currentCapacity the currently selected capacity
-     * @param remainingCapacity the capacity not yet considered
-     * @param currentCombination the currently selected classrooms
-     * @param combinations the resulting feasible combinations
-     * @param deadline the deadline in nanoseconds,
-     *                 or 0L for no time limit
+     * Generates feasible classroom combinations one at a time.
      */
-    private void generateCombinations(
-            List<Classroom> availableClassrooms,
-            int index,
-            int requiredCapacity,
-            int currentCapacity,
-            int remainingCapacity,
-            List<Classroom> currentCombination,
-            List<List<Classroom>> combinations,
-            long deadline) {
+    private class CombinationIterator
+            implements Iterator<List<Classroom>> {
 
-        // Stop searching when the deadline is reached.
-        if (deadline != 0L && System.nanoTime() - deadline >= 0) {
-            return;
+        private final List<Classroom> rooms;
+        private final int requiredCapacity;
+        private final long deadline;
+
+        private int combinationSize;
+        private int[] indices;
+        private List<Classroom> nextCombination;
+
+        private CombinationIterator(
+                List<Classroom> rooms,
+                int requiredCapacity,
+                long deadline) {
+
+            this.rooms = rooms;
+            this.requiredCapacity = requiredCapacity;
+            this.deadline = deadline;
+
+            combinationSize = findMinimumRoomCount();
+            initializeIndices();
         }
 
-        // Stop when sufficient capacity has been reached.
-        if (currentCapacity >= requiredCapacity) {
+        /**
+         * Calculates the minimum possible number of rooms.
+         */
+        private int findMinimumRoomCount() {
+            int capacity = 0;
+            int count = 0;
 
-            // Reject combinations containing unnecessary rooms.
-            for (Classroom classroom : currentCombination) {
-                if (currentCapacity - classroom.getCapacity()
-                        >= requiredCapacity) {
-                    return;
+            for (int i = rooms.size() - 1; i >= 0; i--) {
+                capacity += rooms.get(i).getCapacity();
+                count++;
+
+                if (capacity >= requiredCapacity) {
+                    return count;
                 }
             }
 
-            combinations.add(new ArrayList<>(currentCombination));
-            return;
+            return rooms.size() + 1;
         }
 
-        // Stop if no feasible combination can be formed.
-        if (index == availableClassrooms.size()
-                || currentCapacity + remainingCapacity
-                < requiredCapacity) {
-            return;
+        /**
+         * Initializes the indices for the current combination size.
+         */
+        private void initializeIndices() {
+            if (combinationSize > rooms.size()) {
+                indices = null;
+                return;
+            }
+
+            indices = new int[combinationSize];
+
+            for (int i = 0; i < combinationSize; i++) {
+                indices[i] = i;
+            }
         }
 
-        Classroom classroom = availableClassrooms.get(index);
-        int capacity = classroom.getCapacity();
+        /**
+         * Advances to the next classroom combination.
+         */
+        private void advanceIndices() {
+            int i = combinationSize - 1;
 
-        // Branch 1: Include the current classroom.
-        currentCombination.add(classroom);
+            while (i >= 0
+                    && indices[i] == rooms.size()
+                    - combinationSize + i) {
+                i--;
+            }
 
-        generateCombinations(
-                availableClassrooms,
-                index + 1,
-                requiredCapacity,
-                currentCapacity + capacity,
-                remainingCapacity - capacity,
-                currentCombination,
-                combinations,
-                deadline
-        );
+            if (i < 0) {
+                combinationSize++;
+                initializeIndices();
+                return;
+            }
 
-        // Undo the selection before exploring another branch.
-        currentCombination.remove(currentCombination.size() - 1);
+            indices[i]++;
 
-        // Branch 2: Exclude the current classroom.
-        generateCombinations(
-                availableClassrooms,
-                index + 1,
-                requiredCapacity,
-                currentCapacity,
-                remainingCapacity - capacity,
-                currentCombination,
-                combinations,
-                deadline
-        );
+            for (int j = i + 1; j < combinationSize; j++) {
+                indices[j] = indices[j - 1] + 1;
+            }
+        }
+
+        /**
+         * Finds the next feasible combination.
+         */
+        private void prepareNext() {
+            while (indices != null && !shouldStop(deadline)) {
+
+                List<Classroom> combination = new ArrayList<>();
+                int capacity = 0;
+
+                for (int index : indices) {
+                    Classroom room = rooms.get(index);
+                    combination.add(room);
+                    capacity += room.getCapacity();
+                }
+
+                advanceIndices();
+
+                if (capacity < requiredCapacity) {
+                    continue;
+                }
+
+                // Reject combinations containing unnecessary rooms.
+                boolean minimal = true;
+
+                for (Classroom room : combination) {
+                    if (capacity - room.getCapacity()
+                            >= requiredCapacity) {
+                        minimal = false;
+                        break;
+                    }
+                }
+
+                if (minimal) {
+                    nextCombination = combination;
+                    return;
+                }
+            }
+        }
+
+        @Override
+        public boolean hasNext() {
+            if (shouldStop(deadline)) {
+                return false;
+            }
+
+            if (nextCombination == null) {
+                prepareNext();
+            }
+
+            return nextCombination != null
+                    && !shouldStop(deadline);
+        }
+
+        @Override
+        public List<Classroom> next() {
+            if (!hasNext()) {
+                throw new NoSuchElementException();
+            }
+
+            List<Classroom> result = nextCombination;
+            nextCombination = null;
+
+            return result;
+        }
     }
-
-
     /**
      * Calculates the combined capacity of the given classrooms.
      *
