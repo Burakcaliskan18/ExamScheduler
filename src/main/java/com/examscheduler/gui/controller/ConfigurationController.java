@@ -14,6 +14,8 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 
+import javafx.scene.control.Control;
+
 public class ConfigurationController {
 
     // FXML components
@@ -110,82 +112,206 @@ public class ConfigurationController {
                 "Saved exam configuration loaded."
         );
     }
+    // Display a field-specific validation warning
+    // and focus the invalid input control.
+    private void showValidationWarning(
+            Control field,
+            String message) {
 
-    public void updateExamPeriod() {
+        updateFailureStatus(message);
+
+        dialogManager.showWarning(
+                "Invalid Configuration",
+                message
+        );
+
+        field.requestFocus();
+
+        if (field instanceof TextField textField) {
+            textField.selectAll();
+        }
+    }
+    // Validate and parse a positive integer input.
+    private Integer readPositiveInteger(
+            TextField field,
+            String fieldName) {
+
+        String input = field.getText().trim();
+
+        if (input.isEmpty()) {
+
+            showValidationWarning(
+                    field,
+                    fieldName + " is required."
+            );
+
+            return null;
+        }
+
+        try {
+
+            int value = Integer.parseInt(input);
+
+            if (value <= 0) {
+
+                showValidationWarning(
+                        field,
+                        fieldName + " must be greater than zero."
+                );
+
+                return null;
+            }
+
+            return value;
+
+        } catch (NumberFormatException e) {
+
+            showValidationWarning(
+                    field,
+                    fieldName + " must be a valid whole number."
+            );
+
+            return null;
+        }
+    }
+    // Validate configuration fields individually
+// before creating or saving the configuration.
+    public boolean validateConfiguration() {
+
+        // Validate the exam start date.
+        try {
+
+            startDatePicker.commitValue();
+
+        } catch (DateTimeParseException e) {
+
+            showValidationWarning(
+                    startDatePicker,
+                    "Please enter a valid start date."
+            );
+
+            return false;
+        }
 
         startDate = startDatePicker.getValue();
 
-        numberOfDays = Integer.parseInt(
-                daysField.getText().trim()
+        if (startDate == null) {
+
+            showValidationWarning(
+                    startDatePicker,
+                    "Please select an exam start date."
+            );
+
+            return false;
+        }
+
+        // Validate the number of exam days.
+        Integer validatedDays = readPositiveInteger(
+                daysField,
+                "Number of days"
         );
-    }
 
-    public void updateSlotSettings() {
+        if (validatedDays == null) {
+            return false;
+        }
 
-        slotsPerDay = Integer.parseInt(
-                slotsField.getText().trim()
+        // Validate the number of slots per day.
+        Integer validatedSlots = readPositiveInteger(
+                slotsField,
+                "Slots per day"
         );
 
-        slotDuration = Integer.parseInt(
-                durationField.getText().trim()
+        if (validatedSlots == null) {
+            return false;
+        }
+
+        // Validate the duration of each slot.
+        Integer validatedDuration = readPositiveInteger(
+                durationField,
+                "Slot duration"
         );
 
+        if (validatedDuration == null) {
+            return false;
+        }
+
+        // Validate the daily start time.
         String timeInput = startTimeField.getText().trim();
+
+        if (timeInput.isEmpty()) {
+
+            showValidationWarning(
+                    startTimeField,
+                    "Daily start time is required."
+            );
+
+            return false;
+        }
 
         if (!timeInput.matches("\\d{2}:\\d{2}")) {
 
-            throw new DateTimeParseException(
-                    "Invalid time format", timeInput, 0
+            showValidationWarning(
+                    startTimeField,
+                    "Daily start time must use the HH:mm format "
+                            + "(e.g. 09:00)."
             );
-        }
 
-        dailyStartTime = LocalTime.parse(timeInput);
-    }
-
-    public boolean validateConfiguration() {
-
-        if (startDate == null || dailyStartTime == null) {
             return false;
         }
 
-        if (numberOfDays <= 0
-                || slotsPerDay <= 0
-                || slotDuration <= 0) {
+        LocalTime validatedStartTime;
+
+        try {
+
+            validatedStartTime = LocalTime.parse(timeInput);
+
+        } catch (DateTimeParseException e) {
+
+            showValidationWarning(
+                    startTimeField,
+                    "Please enter a valid daily start time "
+                            + "between 00:00 and 23:59."
+            );
+
             return false;
         }
 
+        // Ensure that daily exam slots do not
+        // extend beyond midnight.
         long totalMinutes =
-                (long) slotsPerDay * slotDuration;
+                (long) validatedSlots * validatedDuration;
 
         long startMinutes =
-                dailyStartTime.getHour() * 60L
-                        + dailyStartTime.getMinute();
+                validatedStartTime.getHour() * 60L
+                        + validatedStartTime.getMinute();
 
-        return startMinutes + totalMinutes <= 1440;
+        if (startMinutes + totalMinutes > 1440) {
+
+            showValidationWarning(
+                    slotsField,
+                    "Daily exam slots cannot extend beyond midnight.\n\n"
+                            + "Reduce the number of slots per day, "
+                            + "shorten the slot duration, or select "
+                            + "an earlier daily start time."
+            );
+
+            return false;
+        }
+
+        // Store the validated values.
+        numberOfDays = validatedDays;
+        slotsPerDay = validatedSlots;
+        slotDuration = validatedDuration;
+        dailyStartTime = validatedStartTime;
+
+        return true;
     }
 
     @FXML
     public void saveConfiguration() {
 
         try {
-
-            updateExamPeriod();
-            updateSlotSettings();
-
             if (!validateConfiguration()) {
-
-                updateFailureStatus(
-                        "Invalid exam configuration."
-                );
-
-                dialogManager.showWarning(
-                        "Invalid Configuration",
-                        "Please select a valid start date, "
-                                + "enter positive values for days, slots "
-                                + "and slot duration, and ensure that "
-                                + "daily slots do not extend beyond midnight."
-                );
-
                 return;
             }
 
@@ -238,29 +364,6 @@ public class ConfigurationController {
             dialogManager.showInformation(
                     "Configuration Saved",
                     buildConfigurationSummary()
-            );
-
-        } catch (NumberFormatException e) {
-
-            updateFailureStatus(
-                    "Invalid numeric input."
-            );
-
-            dialogManager.showError(
-                    "Invalid Input",
-                    "Number of days, slots per day and slot duration "
-                            + "must be valid whole numbers."
-            );
-
-        } catch (DateTimeParseException e) {
-
-            updateFailureStatus(
-                    "Invalid daily start time."
-            );
-
-            dialogManager.showError(
-                    "Invalid Time Format",
-                    "Please enter a valid start time in HH:mm format."
             );
 
         } catch (IllegalArgumentException e) {
