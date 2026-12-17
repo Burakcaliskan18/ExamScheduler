@@ -69,7 +69,8 @@ public class FeasibilityReport {
             sb.append(nl).append(" - ").append(problems.get(i).getMessage());
         }
         if (problems.size() > SUMMARY_LIMIT) {
-            sb.append(nl).append(" - ... and ").append(problems.size() - SUMMARY_LIMIT).append(" more problem(s).");
+            sb.append(nl).append(" - ... and ")
+                    .append(FeasibilityChecker.plural(problems.size() - SUMMARY_LIMIT, "more problem")).append('.');
         }
         sb.append(nl).append(nl).append("Suggestions:");
         if (suggestedMinimumDays > 0) {

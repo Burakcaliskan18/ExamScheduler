@@ -165,11 +165,16 @@ public final class CsvFileReader {
 
     public static boolean looksLikeHeader(String line) {
         String t = line.trim().toLowerCase(Locale.ROOT);
-        if (t.split("\\s+").length >= 3) {
-            return true;
+        if (t.isEmpty() || isStudentListStart(t)) {
+            return false;
         }
 
-        for (String token : t.split("[;,\\s]+")) {
+        String first = t.split("[;,]", 2)[0].trim();
+        if (first.isEmpty() || first.chars().anyMatch(Character::isDigit)) {
+            return false;
+        }
+
+        for (String token : first.split("\\s+")) {
             if (HEADER_WORDS.contains(token)) {
                 return true;
             }
