@@ -294,6 +294,54 @@ class DataImportTest {
     }
 
     @Test
+    void firstRecordWithSpacesIsNotTakenAsHeader() throws IOException {
+        ImportResult<Course> reg = new EnrollmentImporter(new DataValidator(), List.of())
+                .importFile(write("reg.csv", "CS101; S1, S2, S3\nCS102;S1\n"));
+        assertTrue(reg.isSuccessful(), reg.getErrorSummary());
+        assertEquals(2, reg.getItems().size());
+        assertEquals("CS101", reg.getItems().get(0).getCourseCode());
+        assertEquals(3, reg.getItems().get(0).getStudentCount());
+
+        ImportResult<Course> list = new EnrollmentImporter(new DataValidator(), List.of())
+                .importFile(write("reg2.csv", "CS101\n['S1', 'S2', 'S3']\n"));
+        assertTrue(list.isSuccessful(), list.getErrorSummary());
+        assertEquals(3, list.getItems().get(0).getStudentCount());
+
+        ImportResult<Classroom> rooms = new ClassroomImporter(new DataValidator())
+                .importFile(write("rooms.csv", "C 101 A; 40\nC-102;30\n"));
+        assertTrue(hasError(rooms, 1, "contains spaces"), rooms.getErrorSummary());
+
+        ImportResult<Course> courses = new CourseImporter(new DataValidator())
+                .importFile(write("courses.csv", "SE 302 A; 90\nCS101;60\n"));
+        assertTrue(hasError(courses, 1, "contains spaces"), courses.getErrorSummary());
+
+        ImportResult<Course> noDuration = new CourseImporter(new DataValidator())
+                .importFile(write("courses2.csv", "SE 302 A\nCS101\n"));
+        assertTrue(hasError(noDuration, 1, "contains spaces"), noDuration.getErrorSummary());
+
+        ImportResult<Student> students = new StudentImporter(new DataValidator())
+                .importFile(write("students.csv", "Std ID 1\nS2\n"));
+        assertTrue(hasError(students, 1, "contains spaces"), students.getErrorSummary());
+    }
+
+    @Test
+    void headerDetection() {
+        assertTrue(CsvFileReader.looksLikeHeader("ALL OF THE CLASSROOMS; AND THEIR CAPACITIES IN THE SYSTEM"));
+        assertTrue(CsvFileReader.looksLikeHeader("ALL OF THE COURSES IN THE SYSTEM"));
+        assertTrue(CsvFileReader.looksLikeHeader("ALL OF THE STUDENTS IN THE SYSTEM"));
+        assertTrue(CsvFileReader.looksLikeHeader("RoomID;Capacity"));
+        assertTrue(CsvFileReader.looksLikeHeader("CourseCode;StdID1,StdID2"));
+        assertTrue(CsvFileReader.looksLikeHeader("Course Code; Students"));
+        assertFalse(CsvFileReader.looksLikeHeader("CS101; S1, S2, S3"));
+        assertFalse(CsvFileReader.looksLikeHeader("CS101;S1,S2,S3"));
+        assertFalse(CsvFileReader.looksLikeHeader("C-101; 40"));
+        assertFalse(CsvFileReader.looksLikeHeader("Std_ID_001"));
+        assertFalse(CsvFileReader.looksLikeHeader("SE 302 A"));
+        assertFalse(CsvFileReader.looksLikeHeader("Std ID 1"));
+        assertFalse(CsvFileReader.looksLikeHeader("['Std_ID_001', 'Std_ID_002', 'Std_ID_003']"));
+    }
+
+    @Test
     void inputFilesAreNotModified() throws IOException {
         File f = write("rooms.csv", "C-101;40\n");
         long modified = f.lastModified();
