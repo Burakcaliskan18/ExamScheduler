@@ -1,6 +1,7 @@
 package com.examscheduler.gui.controller;
 
 import com.examscheduler.gui.DialogManager;
+import com.examscheduler.gui.UserManualDialog;
 
 public class HelpController {
 
@@ -12,25 +13,10 @@ public class HelpController {
 
     // General application workflow
 
+    // Open the embedded PDF user manual.
     public void showUserGuide() {
 
-        dialogManager.showInformation(
-                "User Guide",
-                """
-                Follow these steps to create an exam schedule:
-
-                1. Open the Import Data screen.
-                2. Select the required CSV files.
-                3. Add optional input files if available.
-                4. Click Import Data.
-                5. Configure and save the exam period.
-                6. Generate the exam schedule.
-                7. View and filter the generated results.
-
-                If the input data changes, use Reimport Data
-                and generate a new schedule.
-                """
-        );
+        UserManualDialog.show();
     }
 
     // CSV import instructions

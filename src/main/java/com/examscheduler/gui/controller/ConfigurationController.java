@@ -63,6 +63,9 @@ public class ConfigurationController {
         saveConfigurationButton.setDisable(false);
         resetConfigurationButton.setDisable(false);
 
+        // Prevent invalid manual date input.
+        startDatePicker.setEditable(false);
+
         loadConfiguration();
     }
 
