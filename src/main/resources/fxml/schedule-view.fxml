@@ -117,6 +117,11 @@
                              minWidth="100"
                              prefWidth="110"/>
 
+                <TableColumn fx:id="slotColumn"
+                             text="Slot"
+                             minWidth="55"
+                             prefWidth="72"/>
+
                 <TableColumn fx:id="startTimeColumn"
                              text="Start Time"
                              minWidth="85"

@@ -32,8 +32,7 @@ import java.util.List;
 import com.examscheduler.model.Classroom;
 
 import java.util.Optional;
-import java.util.LinkedHashSet;
-import java.util.Set;
+import java.util.Map;
 
 import javafx.scene.control.TableCell;
 import javafx.scene.control.Tooltip;
@@ -75,6 +74,9 @@ public class ScheduleQueryController {
 
     @FXML
     private TableColumn<ScheduleTableRow, LocalDate> dateColumn;
+
+    @FXML
+    private TableColumn<ScheduleTableRow, String> slotColumn;
 
     @FXML
     private TableColumn<ScheduleTableRow, LocalTime> startTimeColumn;
@@ -146,7 +148,23 @@ public class ScheduleQueryController {
                         cellData.getValue().getDate()
                 )
         );
+        slotColumn.setCellValueFactory(
+                cell -> new ReadOnlyStringWrapper(
+                        cell.getValue().getSlot()
+                )
+        );
 
+// Sort slot values numerically.
+        slotColumn.setComparator(
+                Comparator.comparingInt(
+                        (String label) ->
+                                Integer.parseInt(
+                                        label.split("–", 2)[0]
+                                )
+                )
+        );
+
+        configureTextColumn(slotColumn);
         startTimeColumn.setCellValueFactory(
                 cellData -> new ReadOnlyObjectWrapper<>(
                         cellData.getValue().getStartTime()
@@ -214,9 +232,47 @@ public class ScheduleQueryController {
 
 // Schedule table row conversion
 
+    // Create a row showing the complete exam slot range.
     private ScheduleTableRow createTableRow(
             Exam exam,
             ClassroomAssignment assignment) {
+
+        int start = exam.getStartSlot();
+        int end = exam.getEndSlot();
+
+        String range = start == end
+                ? Integer.toString(start)
+                : start + "–" + end;
+
+        return buildRow(
+                exam,
+                assignment,
+                range,
+                start
+        );
+    }
+
+    // Create a separate row for each occupied slot
+// when displaying a daily schedule.
+    private ScheduleTableRow createTableRow(
+            Exam exam,
+            ClassroomAssignment assignment,
+            int slot) {
+
+        return buildRow(
+                exam,
+                assignment,
+                Integer.toString(slot),
+                slot
+        );
+    }
+
+    // Build the shared schedule table row.
+    private ScheduleTableRow buildRow(
+            Exam exam,
+            ClassroomAssignment assignment,
+            String slotLabel,
+            int slotOrder) {
 
         SchedulingConfig config =
                 applicationState.getSchedulingConfig();
@@ -244,6 +300,8 @@ public class ScheduleQueryController {
         return new ScheduleTableRow(
                 exam.getDay(),
                 examDate,
+                slotLabel,
+                slotOrder,
                 examStartTime,
                 examEndTime,
                 exam.getCourse().getCourseCode(),
@@ -292,6 +350,9 @@ public class ScheduleQueryController {
                 Comparator
                         .comparingInt(
                                 ScheduleTableRow::getDay
+                        )
+                        .thenComparingInt(
+                                ScheduleTableRow::getSlotOrder
                         )
                         .thenComparing(
                                 ScheduleTableRow::getStartTime
@@ -776,19 +837,37 @@ public class ScheduleQueryController {
         ScheduleQueryService queryService =
                 createQueryService();
 
-        Set<Exam> uniqueExams =
-                new LinkedHashSet<>();
+        List<ScheduleTableRow> rows =
+                new ArrayList<>();
 
-        for (List<Exam> slotExams :
-                queryService.getDaySchedule(day).values()) {
+        // Preserve the slot grouping returned
+        // by the scheduling query service.
+        for (Map.Entry<Integer, List<Exam>> entry :
+                queryService.getDaySchedule(day).entrySet()) {
 
-            uniqueExams.addAll(slotExams);
+            int slot = entry.getKey();
+
+            for (Exam exam : entry.getValue()) {
+
+                for (ClassroomAssignment assignment :
+                        exam.getClassroomAssignments()) {
+
+                    rows.add(
+                            createTableRow(
+                                    exam,
+                                    assignment,
+                                    slot
+                            )
+                    );
+                }
+            }
         }
 
-        List<ScheduleTableRow> rows =
-                convertExamsToRows(
-                        new ArrayList<>(uniqueExams)
-                );
+        // Prevent previous column sorting from
+        // interfering with daily slot grouping.
+        scheduleTable.getSortOrder().clear();
+
+        sortScheduleRows(rows);
 
         displayScheduleRows(
                 rows,
