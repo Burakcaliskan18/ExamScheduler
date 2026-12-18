@@ -4,6 +4,7 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
+import javafx.scene.image.Image;
 import javafx.stage.Stage;
 
 import java.io.IOException;
@@ -48,6 +49,7 @@ public class ExamSchedulerApp extends Application {
     public void configureWindow() {
 
         primaryStage.setTitle("Exam Scheduler");
+        primaryStage.getIcons().add(new Image(getClass().getResourceAsStream("/icons/app.png")));
 
         primaryStage.setMinWidth(900);
         primaryStage.setMinHeight(600);
