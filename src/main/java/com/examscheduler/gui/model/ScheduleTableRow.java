@@ -18,6 +18,10 @@ public final class ScheduleTableRow {
 
     private final LocalDate date;
 
+    private final String slot;
+
+    private final int slotOrder;
+
     private final LocalTime startTime;
 
     private final LocalTime endTime;
@@ -31,6 +35,8 @@ public final class ScheduleTableRow {
     public ScheduleTableRow(
             int day,
             LocalDate date,
+            String slot,
+            int slotOrder,
             LocalTime startTime,
             LocalTime endTime,
             String courseCode,
@@ -54,6 +60,17 @@ public final class ScheduleTableRow {
         this.day = day;
 
         this.date = Objects.requireNonNull(date);
+
+        if (slotOrder <= 0) {
+
+            throw new IllegalArgumentException(
+                    "Slot order must be positive."
+            );
+        }
+
+        this.slot = Objects.requireNonNull(slot);
+
+        this.slotOrder = slotOrder;
 
         this.startTime =
                 Objects.requireNonNull(startTime);
@@ -80,6 +97,15 @@ public final class ScheduleTableRow {
     public LocalDate getDate() {
 
         return date;
+    }
+    public String getSlot() {
+
+        return slot;
+    }
+
+    public int getSlotOrder() {
+
+        return slotOrder;
     }
 
     public LocalTime getStartTime() {
